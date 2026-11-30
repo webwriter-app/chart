@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Chart (`@webwriter/chart@2.1.2`)
-[License: MIT](LICENSE) · Version 2.1.2 · `npm install @webwriter/chart`
+# Chart (`@webwriter/chart@2.2.0`)
+[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/chart`
 
 Create and edit charts from data with an interactive visual editor.
 <!-- webwriter:metadata:end -->
