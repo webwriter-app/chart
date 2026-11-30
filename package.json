@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/chart",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Create and edit charts from data with an interactive visual editor.",
   "keywords": [
     "webwriter-widget",
@@ -206,6 +206,7 @@
     "./preview/th": "./assets/preview-th.mp4",
     "./editing-config.json": "./editing-config.json",
     "./custom-elements.json": "./custom-elements.json",
+    "./schemas/*": "./schemas/*",
     "./tests/modules.*": {
       "source": "./tests/modules.test.ts",
       "default": "./dist/tests/modules.*"

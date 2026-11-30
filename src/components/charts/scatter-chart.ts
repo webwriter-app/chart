@@ -273,7 +273,8 @@ override updated(changed: PropertyValues) {
     if (changed.has("_lines")) this._persistLines();
 
     // Notify parent when pending-changes state flips so it can show/hide the Apply button
-    if (changed.has("_hasPendingChanges")) {
+    // (not when it agrees already, as on the first render: a state change writes the data block).
+    if (changed.has("_hasPendingChanges") && this._hasPendingChanges !== Boolean(this.sharedState?.hasPendingScatterChanges)) {
       this.sharedState = { ...this.sharedState, hasPendingScatterChanges: this._hasPendingChanges };
       this.dispatchStateChange();
     }

@@ -24,7 +24,7 @@ const selectedValues: SelectedValues = (e) => {
   return Array.isArray(sl.value) ? sl.value : [sl.value];
 };
 
-/** The x and y axis selectors of the scatter plot and the button that moves plot edits into the data table. */
+/** The x and y axis selectors of the scatter plot and, where plot edits may reach the table, the button that moves them into it. */
 function scatterAxisControls(host: WebwriterChart) {
   const labels = host.sharedState.chart.datasets.labels;
   const pending = host.sharedState.hasPendingScatterChanges;
@@ -57,7 +57,7 @@ function scatterAxisControls(host: WebwriterChart) {
       }}
     ></wwci-select>
 
-    <sl-tooltip
+    ${host.mayApplyPlotEdits ? html`<sl-tooltip
       hoist
       content=${pending
         ? host.msg("Transfer your plot changes into the data table")
@@ -75,7 +75,7 @@ function scatterAxisControls(host: WebwriterChart) {
         <sl-icon slot="prefix" src=${IconArrowsRightLeft}></sl-icon>
         <span class="btn-label">${host.msg("Apply Changes to Data")}</span>
       </sl-button>
-    </sl-tooltip>
+    </sl-tooltip>` : ""}
   `;
 }
 
@@ -227,16 +227,18 @@ export function renderRegressionRow(host: WebwriterChart, editing: boolean) {
         class="select-regression"
         size="small"
         title=${host.msg("Regression Model")}
-        .value=${regressionType}
+        .value=${String(availableRegressions.indexOf(regressionType))}
         ?disabled=${!mayChange("listRegressionLine")}
         hoist
         @sl-change=${(e: Event) => {
           e.stopPropagation();
-          host.sharedState = { ...host.sharedState, regressionType: (e.target as SlSelect).value as RegressionType };
+          // Option values are indexes: Shoelace turns the spaces of a value such as "Linear Regression" into underscores.
+          const next: RegressionType | undefined = availableRegressions[Number((e.target as SlSelect).value)];
+          if (next) host.sharedState = { ...host.sharedState, regressionType: next };
         }}
       >
         <sl-icon slot="prefix" src=${IconRegexOff}></sl-icon>
-        ${availableRegressions.map(r => html`<sl-option value=${r}>${regressionLabels[r]}</sl-option>`)}
+        ${availableRegressions.map((r, i) => html`<sl-option value=${String(i)}>${regressionLabels[r]}</sl-option>`)}
       </sl-select>
 
       ${warning ? html`
