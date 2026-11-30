@@ -15,7 +15,7 @@ import { commitRename, renderChartTabs, SCATTER_TAB_ID, startRename } from "../c
 import { renderChartPanel, renderDataPanel } from "../components/chart-panels";
 import { OptionSelect } from "../components/controls/option-select";
 import { watchPrint } from "../components/chart-print";
-import { authoredState, defaultChartState, mergeChartState } from "../components/chart-defaults";
+import { authoredState, defaultChartState, mergeChartState, staleKeys } from "../components/chart-defaults";
 import { exportCsv, exportPng, importCsv, importXlsx, loadTable, stateTable, toTable, defaultNames, XLSX_TYPE } from "../components/chart-exchange";
 import { isDataTable, tableToData, type DataTable, type ImportedData } from "../model/dataset-exchange";
 
@@ -60,26 +60,17 @@ declare global {
 }
 
 /**
- * An interactive data visualization widget with several chart types, CSV and Excel import, axis controls per visualization and a scatter plot with regression analysis.
+ * Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area and Radar. Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.
  *
- * Authors enter or import data in the Data tab, then use the chart tabs to configure visualizations. Each chart tab has its own type and axis settings. The fixed Scatter plot tab lets learners drag points, draw lines and show regression models with correlation measures.
+ * All content is one child `<script type="application/json" slot="data">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.
  *
- * The widget keeps its state (visualizations, data, options and the teacher options that decide what learners may change) in a JSON data block.
- *
- * Chart types: Pie, Doughnut, Bar, Line, Polar Area, Radar and the Scatter plot, all drawn with Chart.js. Spreadsheet files are read with SheetJS, which is loaded when the first file is imported.
- *
- * The Delete and Backspace keys remove the selected point or line of the scatter plot while it has the focus.
- *
- * Keyboard: Tab reaches the tabs, the controls, the scatter plot and the legend items. In the scatter plot the arrow keys move between points, Enter or Space selects one, Shift with an arrow key moves the selection by one step (a grid step while snapping), L connects two or more selected points with a line, Escape clears it. Points are added in the Data tab. F2 renames the focused tab. Touch: a double tap selects a point, which can then be dragged. The scatter plot listens to touch and mouse events, not pointer events.
- *
- * Conversions: a `table` converts to the widget and back (the first row holds the title and the category names, the first column the series names). Files: CSV (`.csv`, comma, semicolon or tab separated) and Excel (`.xlsx` or its media type, first sheet) import; CSV and a PNG picture of the chart on screen (on the page background color) export. CSV and tables keep the values and names, not the colors, chart types or options.
- *
- * Signals: publishes `table` (`{columns, rows}`, the data of the Data tab, null while empty). Effect: `data-from` takes a table from another widget, for example `data-from="#sim[history]"`, and shows it in place of the saved data while the source is connected. The saved data stays in the document and returns when the source is gone.
- *
- * Layout: fills its container from 300 px to 2100 px; below 600 px the controls wrap and the frame grows taller. Theme: `--ww-text-color`, `--ww-font-family` and, for series colors the data does not set, `--ww-theme-accent-1` to `-7`. Print: the chart of the active tab at the page width, without tabs and tools.
- *
+ * @data {schemas/chart.schema.json} - The table, the chart tabs, the Scatter plot's model and lines, and what learners may change.
  * @part frame - The bordered box around the tabs and the active panel.
  * @part chart - The area that holds the chart.
+ * @cssprop --ww-text-color - Text color of the widget and of the chart labels and legend.
+ * @cssprop --ww-font-family - Font of the widget and of the chart labels and legend.
+ * @cssprop --ww-theme-accent-1 - First chart palette color and the color of the active tab; `--ww-theme-accent-2` to `--ww-theme-accent-7` replace the next palette colors. Bar and line charts with `xAxisIndex` -2 and the scatter plot use the rows' own `color` instead.
+ * @fires focus - A bubbling `focus` event when the frame is clicked.
  */
 @customElement("webwriter-chart")
 export class WebwriterChart extends LitElementWw {
@@ -112,15 +103,28 @@ export class WebwriterChart extends LitElementWw {
   static convertFrom = { table: loadTable, ".csv": importCsv, "text/csv": importCsv, ".xlsx": importXlsx, [XLSX_TYPE]: importXlsx };
   static convertTo = { table: toTable, "text/csv": exportCsv, "image/png": exportPng };
 
+  static signals = {
+    /** The shown table: the title and column names as `columns`, then a row per set with its name and cells. Null while the table is empty. */
+    table: { shape: "table", label: "Chart data" },
+  };
+
   static effects = {
+    /** Shows another widget's table, such as `#sim[history]`, in place of the saved one while connected: its first column holds the row names, the others become the columns. The saved table returns when the source goes. A table with fewer than two columns or no row is ignored. */
     "data-from": {
-      label: (widget: { msg: MsgFn }) => widget.msg("Chart data from"),
+      label: "Chart data from",
+      accepts: ["table"],
       connect(this: WebwriterChart, source: { get(): unknown }, lifetime: AbortSignal) {
         this.#source.set(source);
         lifetime.addEventListener("abort", () => this.#source.set(null), { once: true });
       },
     },
   };
+
+  // The editor reads an effect label as text and does not call a function, so the instance gives the label in its language.
+  /** @internal */
+  get effects() {
+    return { "data-from": { ...WebwriterChart.effects["data-from"], label: this.msg("Chart data from") } };
+  }
 
   // The Delete key removes the selection of the scatter plot; the action stays out of the drawer.
   static override actions = {
@@ -156,19 +160,19 @@ export class WebwriterChart extends LitElementWw {
   readonly #source = signal<{ get(): unknown } | null>(null);
   readonly #table = signal<DataTable | null>(null);
 
-  /** The chart data as a table `{columns, rows}`: the title and category names in the header, one row per series. Empty (null) without data. */
+  /** @internal The readable signals that `static signals` declares. */
   signals = { table: computed(() => this.#table.get()) };
 
-  /** Whether a chart tab is active. */
+  /** Opens the tab named by `activeVisualizationId` in the data block instead of the Data tab. Follows the reader's tab. */
   @property({ type: Boolean, attribute: true, reflect: true }) accessor showChart: boolean = false;
-  /** Whether the Data tab is active. */
+  /** Set by the widget while the Data tab is open; markup cannot turn it off. Use `showchart` instead. */
   @property({ type: Boolean, attribute: true, reflect: true }) accessor showData: boolean = true;
 
-  /** Column index of the x axis of the Scatter plot tab. */
+  /** Zero-based index of the column in `chart.datasets.labels` that the Scatter plot puts on the x axis, such as `0`; the column should hold numbers. An index outside the columns means 0. */
   @property({ type: Number, attribute: "scatter-x", reflect: true })
   accessor scatterXAxis: number = 0;
 
-  /** Column index of the y axis of the Scatter plot tab. */
+  /** Zero-based index of the column on the y axis of the Scatter plot, such as `1`; it must differ from `scatter-x`. An equal or outside index means column 1, or 0 when `scatter-x` is not 0. */
   @property({ type: Number, attribute: "scatter-y", reflect: true })
   accessor scatterYAxis: number = 1;
 
@@ -177,13 +181,16 @@ export class WebwriterChart extends LitElementWw {
   @state() accessor editingVisualizationId: string | null = null;
   @state() accessor editingVisualizationName = "";
 
+  /** The whole state: the data block merged over the defaults, with the table of a connected `data-from` source in place of the saved one. Setting it writes the data block (never the linked table). */
   get sharedState(): ChartState {
     const saved = this.#data.get();
     // Without a data block the defaults carry localized titles, so they follow the language.
     const locale = Object.keys(saved).length === 0 ? this.localize.getLocale() : "";
     const linked = this.#linkedTable();
     if (this.#merged?.source !== saved || this.#merged.locale !== locale || this.#merged.linked !== linked) {
-      const merged = mergeChartState(defaultChartState(this.msg), saved);
+      // Unapplied plot edits are kept only here, not in the block.
+      const pending = this.#merged?.state.hasPendingScatterChanges ? { hasPendingScatterChanges: true } : {};
+      const merged = { ...mergeChartState(defaultChartState(this.msg), saved), ...pending };
       const data = linked && tableToData(linked, defaultNames(this));
       this.#merged = {
         source: saved, locale, linked,
@@ -200,6 +207,8 @@ export class WebwriterChart extends LitElementWw {
     const saved = this.#data.get() as Partial<ChartState>;
     const kept = linked ? { ...value, chart: { ...value.chart, datasets: saved.chart?.datasets ?? { labels: [], sets: [] } } } : value;
     this.#data.set(authoredState(kept, saved), { force: this.#data.invalid });
+    // The value object changes only with a real change: keys that older versions saved and the code now derives go with it.
+    if (this.#data.get() !== saved) this.#data.set(staleKeys(saved));
     const next = this.#data.get();
     this.#merged = { source: next, locale: Object.keys(next).length === 0 ? this.localize.getLocale() : "", linked, state: value };
     this.requestUpdate("sharedState", previous);
@@ -262,7 +271,7 @@ export class WebwriterChart extends LitElementWw {
       if (migrated) {
         this.sharedState = {
           ...this.sharedState,
-          chart: { ...this.sharedState.chart, datasets: migrated.datasets },
+          chart: { ...this.sharedState.chart, title: migrated.title, datasets: migrated.datasets },
         };
         this.scatterXAxis = migrated.xAxisIndex;
         this.scatterYAxis = migrated.yAxisIndex;
@@ -293,27 +302,36 @@ export class WebwriterChart extends LitElementWw {
     return this.renderRoot?.querySelector<ScatterChartJs>("scatter-chart-js") ?? null;
   }
 
-  /** Declines the key unless the scatter plot holds the focus and a selection. */
+  /** Deletes the selected point or line of the scatter plot (the action of the Delete and Backspace keys). Returns false, declining the key, unless the plot holds the focus and a selection. */
   deleteSelection() {
     const scatter = this.#scatter();
     if (!scatter?.hasSelection || !scatter.matches(":focus-within")) return false;
     scatter.deleteSelection();
   }
 
-  /** Moves the edits made in the scatter plot into the data table. */
+  /** Moves the edits made in the scatter plot into the data table; for learners only while `teacherOptions` allows `changeData` and `addRemoveData`. */
   applyScatterChanges() {
-    this.#scatter()?.applyToData();
+    if (this.mayApplyPlotEdits) this.#scatter()?.applyToData();
   }
 
+  /** @internal Whether plot edits may reach the table, which can change values and add or delete rows: always while editing, for learners with `changeData` and `addRemoveData`. */
+  get mayApplyPlotEdits() {
+    const { changeData, addRemoveData } = this.sharedState.teacherOptions;
+    return this.#permissions.editing || (!!changeData && !!addRemoveData);
+  }
+
+  /** Opens the chart settings dialog with the options of the active tab. */
   configureChart() {
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>("#settings");
     if (dialog && !dialog.open) dialog.showModal();
   }
 
+  /** @internal */
   normalizeColumns(value: unknown): string[] {
     return normalizeColumnsInput(value);
   }
 
+  /** @internal */
   normalizeColumnIndexes(value: unknown, labels: string[]): number[] {
     return normalizeColumnIndexesInput(value, labels);
   }
@@ -338,6 +356,7 @@ export class WebwriterChart extends LitElementWw {
     });
   }
 
+  /** @internal */
   onStateChange = (e: CustomEvent) => {
     if (!e.detail || !e.detail.state) return;
     const incoming = e.detail.state;
@@ -360,6 +379,7 @@ export class WebwriterChart extends LitElementWw {
     e.stopPropagation();
   };
 
+  /** @internal */
   handleTabShow(e: CustomEvent) {
     const panelId = e.detail.name;
     if (panelId === "data") {
@@ -396,11 +416,13 @@ export class WebwriterChart extends LitElementWw {
     requestAnimationFrame(() => window.getSelection()?.empty());
   }
 
+  /** @internal */
   handleTabClose(e: CustomEvent) {
     const panelId = (e.target as HTMLElement).getAttribute("panel");
     if (panelId) this.removeVisualization(panelId);
   }
 
+  /** Adds a chart tab (a pie chart named "Chart n") and opens it. */
   addVisualization() {
     const vizs = this.sharedState.visualizations ?? [];
     const id = `viz-${Date.now()}`;
@@ -418,6 +440,7 @@ export class WebwriterChart extends LitElementWw {
     this.requestUpdate();
   }
 
+  /** Removes the chart tab with this id; the last remaining chart tab is kept. */
   removeVisualization(id: string) {
     const vizs = this.sharedState.visualizations ?? [];
     if (vizs.length <= 1) return;
@@ -434,6 +457,7 @@ export class WebwriterChart extends LitElementWw {
     this.requestUpdate();
   }
 
+  /** Opens the chart tab with this id and loads its saved options. */
   switchVisualization(id: string) {
     const viz = this.sharedState.visualizations.find((v) => v.id === id);
     const selectedType = normalizeChartType(viz?.selectedType ?? this.sharedState.chart.selectedType ?? "Bar");
@@ -448,6 +472,7 @@ export class WebwriterChart extends LitElementWw {
     this.requestUpdate();
   }
 
+  /** Changes the chart type of a tab and resets its options to the defaults of that type. */
   changeVizType(id: string, newType: ChartType) {
     const optionDefinition = getOptionsDefinition(newType);
     const defaultOptions = this.defaultOptions(optionDefinition);
@@ -469,26 +494,32 @@ export class WebwriterChart extends LitElementWw {
     this.requestUpdate();
   }
 
+  /** @internal */
   changeVizColumns(id: string, columns: unknown) {
     this.patchViz(id, { visibleColumns: this.normalizeColumns(columns) });
   }
 
+  /** Sets what a tab puts on the x axis: -1 the row names, -2 the column names, 0 or more the values of that column. Clears the tab's series and category filters. */
   changeVizXAxis(id: string, xIdx: number) {
     this.patchViz(id, { xAxisIndex: xIdx, yColumns: [], xCategories: [] });
   }
 
+  /** Limits a bar, line, pie or doughnut tab to the series with these names; an empty list shows all. */
   changeVizYColumns(id: string, columns: string[]) {
     this.patchViz(id, { yColumns: columns });
   }
 
+  /** Limits a tab to these column names: the spokes of a radar chart, or the x labels when the tab puts the column names on the x axis (-2). An empty list shows all. */
   changeVizXCategories(id: string, categories: string[]) {
     this.patchViz(id, { xCategories: categories });
   }
 
+  /** Sets the unit that a polar area chart appends to its outermost scale tick. */
   changeVizScaleLabel(id: string, label: string) {
     this.patchViz(id, { scaleLabel: label });
   }
 
+  /** Removes all rows and columns of the table. */
   clearChartData() {
     this.sharedState = {
       ...this.sharedState,
@@ -497,8 +528,7 @@ export class WebwriterChart extends LitElementWw {
     this.requestUpdate();
   }
 
-  /** Update a single scatter chart option (reactive: the new sharedState
-   * reference re-renders the scatter chart immediately). */
+  /** Sets one option of the scatter plot in `chart.options`, such as `showCorrelation`, and redraws it at once. */
   setScatterOption(key: string, value: string | number | boolean) {
     this.sharedState = {
       ...this.sharedState,
@@ -509,20 +539,24 @@ export class WebwriterChart extends LitElementWw {
     };
   }
 
+  /** @internal */
   startInlineTabRename(e: Event, id: string) {
     startRename(this, e, id);
   }
 
+  /** @internal */
   commitInlineTabRename(nextNameOverride?: string) {
     commitRename(this, nextNameOverride);
   }
 
+  /** @internal */
   cancelInlineTabRename() {
     this.editingVisualizationId = null;
     this.editingVisualizationName = "";
     this.requestUpdate();
   }
 
+  /** @internal */
   handleInlineTabRenameKeydown(e: KeyboardEvent) {
     e.stopPropagation();
     if (e.key === "Enter") {
@@ -537,6 +571,7 @@ export class WebwriterChart extends LitElementWw {
     }
   }
 
+  /** @internal */
   handleTabKeydownWhileEditing(e: KeyboardEvent, id: string) {
     if (this.editingVisualizationId === id) e.stopPropagation();
   }

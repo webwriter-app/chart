@@ -8,8 +8,22 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "An interactive data visualization widget with several chart types, CSV and Excel import, axis controls per visualization and a scatter plot with regression analysis.\n\nAuthors enter or import data in the Data tab, then use the chart tabs to configure visualizations. Each chart tab has its own type and axis settings. The fixed Scatter plot tab lets learners drag points, draw lines and show regression models with correlation measures.\n\nThe widget keeps its state (visualizations, data, options and the teacher options that decide what learners may change) in a JSON data block.\n\nChart types: Pie, Doughnut, Bar, Line, Polar Area, Radar and the Scatter plot, all drawn with Chart.js. Spreadsheet files are read with SheetJS, which is loaded when the first file is imported.\n\nThe Delete and Backspace keys remove the selected point or line of the scatter plot while it has the focus.\n\nKeyboard: Tab reaches the tabs, the controls, the scatter plot and the legend items. In the scatter plot the arrow keys move between points, Enter or Space selects one, Shift with an arrow key moves the selection by one step (a grid step while snapping), L connects two or more selected points with a line, Escape clears it. Points are added in the Data tab. F2 renames the focused tab. Touch: a double tap selects a point, which can then be dragged. The scatter plot listens to touch and mouse events, not pointer events.\n\nConversions: a `table` converts to the widget and back (the first row holds the title and the category names, the first column the series names). Files: CSV (`.csv`, comma, semicolon or tab separated) and Excel (`.xlsx` or its media type, first sheet) import; CSV and a PNG picture of the chart on screen (on the page background color) export. CSV and tables keep the values and names, not the colors, chart types or options.\n\nSignals: publishes `table` (`{columns, rows}`, the data of the Data tab, null while empty). Effect: `data-from` takes a table from another widget, for example `data-from=\"#sim[history]\"`, and shows it in place of the saved data while the source is connected. The saved data stays in the document and returns when the source is gone.\n\nLayout: fills its container from 300 px to 2100 px; below 600 px the controls wrap and the frame grows taller. Theme: `--ww-text-color`, `--ww-font-family` and, for series colors the data does not set, `--ww-theme-accent-1` to `-7`. Print: the chart of the active tab at the page width, without tabs and tools.",
+          "description": "Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area and Radar. Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.\n\nAll content is one child `<script type=\"application/json\" slot=\"data\">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.",
           "name": "WebwriterChart",
+          "cssProperties": [
+            {
+              "description": "Text color of the widget and of the chart labels and legend.",
+              "name": "--ww-text-color"
+            },
+            {
+              "description": "Font of the widget and of the chart labels and legend.",
+              "name": "--ww-font-family"
+            },
+            {
+              "description": "First chart palette color and the color of the active tab; `--ww-theme-accent-2` to `--ww-theme-accent-7` replace the next palette colors. Bar and line charts with `xAxisIndex` -2 and the scatter plot use the rows' own `color` instead.",
+              "name": "--ww-theme-accent-1"
+            }
+          ],
           "cssParts": [
             {
               "description": "The bordered box around the tabs and the active panel.",
@@ -50,15 +64,6 @@
             },
             {
               "kind": "field",
-              "name": "effects",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ \"data-from\": { label: (widget: { msg: MsgFn }) => widget.msg(\"Chart data from\"), connect(this: WebwriterChart, source: { get(): unknown }, lifetime: AbortSignal) { this.#source.set(source); lifetime.addEventListener(\"abort\", () => this.#source.set(null), { once: true }); }, }, }"
-            },
-            {
-              "kind": "field",
               "name": "actions",
               "type": {
                 "text": "object"
@@ -77,70 +82,13 @@
             },
             {
               "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#shortcuts",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new Shortcuts(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#lifetime",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#data",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#merged",
-              "privacy": "private",
-              "type": {
-                "text": "{ source: object; locale: string; linked: DataTable | null; state: ChartState } | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#source",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#table",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ table: computed(() => this.#table.get()) }",
-              "description": "The chart data as a table `{columns, rows}`: the title and category names in the header, one row per series. Empty (null) without data."
-            },
-            {
-              "kind": "field",
               "name": "showChart",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Whether a chart tab is active.",
-              "attribute": "showChart",
+              "description": "Opens the tab named by `activeVisualizationId` in the data block instead of the Data tab. Follows the reader's tab.",
+              "attribute": "showchart",
               "reflects": true
             },
             {
@@ -150,8 +98,8 @@
                 "text": "boolean"
               },
               "default": "true",
-              "description": "Whether the Data tab is active.",
-              "attribute": "showData",
+              "description": "Set by the widget while the Data tab is open; markup cannot turn it off. Use `showchart` instead.",
+              "attribute": "showdata",
               "reflects": true
             },
             {
@@ -161,7 +109,7 @@
                 "text": "number"
               },
               "default": "0",
-              "description": "Column index of the x axis of the Scatter plot tab.",
+              "description": "Zero-based index of the column in `chart.datasets.labels` that the Scatter plot puts on the x axis, such as `0`; the column should hold numbers. An index outside the columns means 0.",
               "attribute": "scatter-x",
               "reflects": true
             },
@@ -172,7 +120,7 @@
                 "text": "number"
               },
               "default": "1",
-              "description": "Column index of the y axis of the Scatter plot tab.",
+              "description": "Zero-based index of the column on the y axis of the Scatter plot, such as `1`; it must differ from `scatter-x`. An equal or outside index means column 1, or 0 when `scatter-x` is not 0.",
               "attribute": "scatter-y",
               "reflects": true
             },
@@ -213,7 +161,8 @@
               "name": "sharedState",
               "type": {
                 "text": "ChartState"
-              }
+              },
+              "description": "The whole state: the data block merged over the defaults, with the table of a connected `data-from` source in place of the saved one. Setting it writes the data block (never the linked table)."
             },
             {
               "kind": "field",
@@ -223,127 +172,23 @@
             },
             {
               "kind": "method",
-              "name": "#linkedTable",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#scatter",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
               "name": "deleteSelection",
-              "description": "Declines the key unless the scatter plot holds the focus and a selection."
+              "description": "Deletes the selected point or line of the scatter plot (the action of the Delete and Backspace keys). Returns false, declining the key, unless the plot holds the focus and a selection."
             },
             {
               "kind": "method",
               "name": "applyScatterChanges",
-              "description": "Moves the edits made in the scatter plot into the data table."
+              "description": "Moves the edits made in the scatter plot into the data table; for learners only while `teacherOptions` allows `changeData` and `addRemoveData`."
             },
             {
               "kind": "method",
-              "name": "configureChart"
+              "name": "configureChart",
+              "description": "Opens the chart settings dialog with the options of the active tab."
             },
             {
               "kind": "method",
-              "name": "normalizeColumns",
-              "return": {
-                "type": {
-                  "text": "string[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "value",
-                  "type": {
-                    "text": "unknown"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "normalizeColumnIndexes",
-              "return": {
-                "type": {
-                  "text": "number[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "value",
-                  "type": {
-                    "text": "unknown"
-                  }
-                },
-                {
-                  "name": "labels",
-                  "type": {
-                    "text": "string[]"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "syncFixedScatterplotFromChartData",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "defaultOptions",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "OptionValues"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "definition",
-                  "type": {
-                    "text": "OptionDefinitions"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "refreshVisibleChart",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "onStateChange"
-            },
-            {
-              "kind": "method",
-              "name": "handleTabShow",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "CustomEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "handleTabClose",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "CustomEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "addVisualization"
+              "name": "addVisualization",
+              "description": "Adds a chart tab (a pie chart named \"Chart n\") and opens it."
             },
             {
               "kind": "method",
@@ -355,7 +200,8 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "Removes the chart tab with this id; the last remaining chart tab is kept."
             },
             {
               "kind": "method",
@@ -367,7 +213,8 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "Opens the chart tab with this id and loads its saved options."
             },
             {
               "kind": "method",
@@ -385,45 +232,8 @@
                     "text": "ChartType"
                   }
                 }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "patchViz",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "patch",
-                  "type": {
-                    "text": "Partial<Visualization>"
-                  }
-                }
               ],
-              "description": "Changes fields of one visualization."
-            },
-            {
-              "kind": "method",
-              "name": "changeVizColumns",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "columns",
-                  "type": {
-                    "text": "unknown"
-                  }
-                }
-              ]
+              "description": "Changes the chart type of a tab and resets its options to the defaults of that type."
             },
             {
               "kind": "method",
@@ -441,7 +251,8 @@
                     "text": "number"
                   }
                 }
-              ]
+              ],
+              "description": "Sets what a tab puts on the x axis: -1 the row names, -2 the column names, 0 or more the values of that column. Clears the tab's series and category filters."
             },
             {
               "kind": "method",
@@ -459,7 +270,8 @@
                     "text": "string[]"
                   }
                 }
-              ]
+              ],
+              "description": "Limits a bar, line, pie or doughnut tab to the series with these names; an empty list shows all."
             },
             {
               "kind": "method",
@@ -477,7 +289,8 @@
                     "text": "string[]"
                   }
                 }
-              ]
+              ],
+              "description": "Limits a tab to these column names: the spokes of a radar chart, or the x labels when the tab puts the column names on the x axis (-2). An empty list shows all."
             },
             {
               "kind": "method",
@@ -495,11 +308,13 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "Sets the unit that a polar area chart appends to its outermost scale tick."
             },
             {
               "kind": "method",
-              "name": "clearChartData"
+              "name": "clearChartData",
+              "description": "Removes all rows and columns of the table."
             },
             {
               "kind": "method",
@@ -518,72 +333,7 @@
                   }
                 }
               ],
-              "description": "Update a single scatter chart option (reactive: the new sharedState\nreference re-renders the scatter chart immediately)."
-            },
-            {
-              "kind": "method",
-              "name": "startInlineTabRename",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "Event"
-                  }
-                },
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "commitInlineTabRename",
-              "parameters": [
-                {
-                  "name": "nextNameOverride",
-                  "optional": true,
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "cancelInlineTabRename"
-            },
-            {
-              "kind": "method",
-              "name": "handleInlineTabRenameKeydown",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "handleTabKeydownWhileEditing",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                },
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
+              "description": "Sets one option of the scatter plot in `chart.options`, such as `showCorrelation`, and redraws it at once."
             }
           ],
           "events": [
@@ -591,26 +341,27 @@
               "name": "focus",
               "type": {
                 "text": "FocusEvent"
-              }
+              },
+              "description": "A bubbling `focus` event when the frame is clicked."
             }
           ],
           "attributes": [
             {
-              "name": "showChart",
+              "name": "showchart",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Whether a chart tab is active.",
+              "description": "Opens the tab named by `activeVisualizationId` in the data block instead of the Data tab. Follows the reader's tab.",
               "fieldName": "showChart"
             },
             {
-              "name": "showData",
+              "name": "showdata",
               "type": {
                 "text": "boolean"
               },
               "default": "true",
-              "description": "Whether the Data tab is active.",
+              "description": "Set by the widget while the Data tab is open; markup cannot turn it off. Use `showchart` instead.",
               "fieldName": "showData"
             },
             {
@@ -619,7 +370,7 @@
                 "text": "number"
               },
               "default": "0",
-              "description": "Column index of the x axis of the Scatter plot tab.",
+              "description": "Zero-based index of the column in `chart.datasets.labels` that the Scatter plot puts on the x axis, such as `0`; the column should hold numbers. An index outside the columns means 0.",
               "fieldName": "scatterXAxis"
             },
             {
@@ -628,14 +379,447 @@
                 "text": "number"
               },
               "default": "1",
-              "description": "Column index of the y axis of the Scatter plot tab.",
+              "description": "Zero-based index of the column on the y axis of the Scatter plot, such as `1`; it must differ from `scatter-x`. An equal or outside index means column 1, or 0 when `scatter-x` is not 0.",
               "fieldName": "scatterYAxis"
+            },
+            {
+              "name": "data-from",
+              "type": {
+                "text": "#id[signal]"
+              },
+              "description": "Shows another widget's table, such as `#sim[history]`, in place of the saved one while connected: its first column holds the row names, the others become the columns. The saved table returns when the source goes. A table with fewer than two columns or no row is ignored. Reads a signal of shape table."
             }
           ],
           "superclass": {
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "signals": [
+            {
+              "name": "table",
+              "shape": "table",
+              "description": "The shown table: the title and column names as `columns`, then a row per set with its name and cells. Null while the table is empty."
+            }
+          ],
+          "effects": [
+            {
+              "attribute": "data-from",
+              "accepts": [
+                "table"
+              ],
+              "description": "Shows another widget's table, such as `#sim[history]`, in place of the saved one while connected: its first column holds the row names, the others become the columns. The saved table returns when the source goes. A table with fewer than two columns or no row is ignored."
+            }
+          ],
+          "dataBlocks": [
+            {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/chart@2/schemas/chart.schema.json",
+                "title": "Chart data block",
+                "description": "The content of <webwriter-chart>: a table, the chart tabs that show it, the Scatter plot's model and lines, and what learners may change. Every key is optional and takes its default when left out.",
+                "type": "object",
+                "properties": {
+                  "chart": {
+                    "type": "object",
+                    "description": "The table and the options of the tab that opens.",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "description": "Shown above the table; also the charts' accessible name and the export file name. Default: \"My Chart\", localized."
+                      },
+                      "datasets": {
+                        "type": "object",
+                        "description": "The table. Default: empty.",
+                        "required": [
+                          "labels",
+                          "sets"
+                        ],
+                        "examples": [
+                          {
+                            "labels": [
+                              "Boys",
+                              "Girls"
+                            ],
+                            "sets": [
+                              {
+                                "name": "Class A",
+                                "data": [
+                                  12,
+                                  14
+                                ],
+                                "colors": []
+                              },
+                              {
+                                "name": "Class B",
+                                "data": [
+                                  11,
+                                  15
+                                ],
+                                "colors": []
+                              }
+                            ]
+                          }
+                        ],
+                        "properties": {
+                          "labels": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Column names, one per cell of each row's data; a row's name is not a cell and gets no label. scatter-x, scatter-y and xAxisIndex count the labels from 0."
+                          },
+                          "sets": {
+                            "type": "array",
+                            "description": "The rows; in the Scatter plot, each row is a point.",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "name",
+                                "data",
+                                "colors"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "Row name: x label (xAxisIndex -1), series (-2), Polar Area sector, Radar shape or Scatter plot point."
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-fA-F]{6}$",
+                                  "description": "Row color for the Scatter plot and for Bar and Line with xAxisIndex -2; other charts use the theme palette. Default: a palette color."
+                                },
+                                "colors": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Per-column colors, not drawn: the Data tab needs the array to add and delete columns and fills it from color with the next edit, so [] is enough."
+                                },
+                                "data": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": [
+                                      "number",
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "description": "One cell per label, best as JSON numbers. Text that reads as a number, such as \"14.3\", counts as that number; other text (also \"14,3\") and null count as 0 in the charts, text can be x labels (xAxisIndex), and the Scatter plot skips points with such text and plots null at 0."
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "options": {
+                        "type": "object",
+                        "description": "Options of the tab that activeVisualizationId names (unset keys: its type's defaults). That chart tab draws with these, not its own options, until the reader switches tabs. The Scatter plot keeps its options only here: opening a chart tab replaces them.",
+                        "properties": {
+                          "borderRadius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10,
+                            "default": 0,
+                            "description": "Bar, Pie, Doughnut, Polar Area: corner radius in px."
+                          },
+                          "borderWidth": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 5,
+                            "description": "Outline (Line: line) width in px. Default 2 for Line, else 1."
+                          },
+                          "filled": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Bar, Polar Area: solid fill."
+                          },
+                          "fill": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Radar: stronger fill."
+                          },
+                          "pointRadius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10,
+                            "default": 3,
+                            "description": "Line, Radar: point size in px."
+                          },
+                          "smoothTheLine": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Line, Radar: curved lines."
+                          },
+                          "dynamicSize": {
+                            "type": "boolean",
+                            "default": true,
+                            "description": "Bar, Line, Polar Area: fit the scale to the data; false uses scaleMin, scaleMax and scaleStepSize, which the settings dialog does not offer."
+                          },
+                          "scaleMin": {
+                            "type": "number",
+                            "default": 0,
+                            "description": "Lowest value of the fixed scale."
+                          },
+                          "scaleMax": {
+                            "type": "number",
+                            "default": 100,
+                            "description": "Highest value of the fixed scale."
+                          },
+                          "scaleStepSize": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "description": "Tick step of the fixed scale. Default 10 for Polar Area, else 5."
+                          },
+                          "showCorrelation": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Scatter plot: Pearson r, Spearman ρ and the model's R² below the plot."
+                          },
+                          "showOutliers": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Scatter plot: ring points far from the model."
+                          },
+                          "showMean": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Scatter plot: dashed lines at the mean x and y."
+                          },
+                          "showGrid": {
+                            "type": "boolean",
+                            "default": true,
+                            "description": "Scatter plot: grid lines."
+                          },
+                          "snapToGrid": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Scatter plot: moved and added points snap to the grid."
+                          },
+                          "animation": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Scatter plot: dotted lines grow from the axes to each point."
+                          },
+                          "polynomialDegree": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 6,
+                            "default": 2,
+                            "description": "Degree of the Polynomial Regression."
+                          },
+                          "loessSpan": {
+                            "type": "number",
+                            "minimum": 15,
+                            "maximum": 100,
+                            "default": 50,
+                            "description": "Local Regression: percentage of the points in each local fit."
+                          }
+                        }
+                      },
+                      "optionsLocked": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "boolean"
+                        },
+                        "description": "Options that keep their value from options and that learners cannot change, as key: true, such as {\"showCorrelation\": true}; listRegressionLine locks the regression model."
+                      },
+                      "selectedType": {
+                        "enum": [
+                          "Bar",
+                          "Line",
+                          "Pie",
+                          "Doughnut",
+                          "Polar Area",
+                          "Radar",
+                          "Scatter plot"
+                        ],
+                        "description": "Type of the open tab; the widget sets it."
+                      }
+                    }
+                  },
+                  "visualizations": {
+                    "type": "array",
+                    "description": "Chart tabs after Data and Scatter plot; learners can always switch, add, rename and close them. Default: one Bar tab \"Chart 1\", id viz-1.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "selectedType"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Unique id, such as viz-2."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Tab label. A leading word Chart follows the reader's language."
+                        },
+                        "selectedType": {
+                          "enum": [
+                            "Bar",
+                            "Line",
+                            "Pie",
+                            "Doughnut",
+                            "Polar Area",
+                            "Radar"
+                          ],
+                          "description": "Bar, Line: x labels on the x axis, one bar or line per series. Pie, Doughnut: a segment per x label, a ring per series. Polar Area: a sector per row. Radar: a spoke per column, a shape per row."
+                        },
+                        "xAxisIndex": {
+                          "type": "integer",
+                          "minimum": -2,
+                          "default": -1,
+                          "description": "-1: row names are the x labels, columns the series. -2: column names are the x labels, rows the series. 0 or more: that column's values are the x labels, the other columns the series. Bar, Line, Pie and Doughnut add up equal x labels. Polar Area: sectors valued by that column, by the row total (-1), or column totals (-2). Radar: 0 or more names the shapes by that column."
+                        },
+                        "yColumns": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "default": [],
+                          "description": "Bar, Line, Pie, Doughnut: series to show, by column name (row name with xAxisIndex -2). Empty: all."
+                        },
+                        "xCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "default": [],
+                          "description": "Column names to keep as Radar spokes, or as x labels with xAxisIndex -2. Empty: all."
+                        },
+                        "scaleLabel": {
+                          "type": "string",
+                          "description": "Polar Area: unit after the outermost scale tick."
+                        },
+                        "options": {
+                          "$ref": "#/properties/chart/properties/options",
+                          "description": "This tab's options; default: those of its type."
+                        }
+                      }
+                    }
+                  },
+                  "activeVisualizationId": {
+                    "type": "string",
+                    "default": "viz-1",
+                    "description": "Tab that showchart opens: a visualizations id, or viz-scatterplot-fixed for the Scatter plot; otherwise the first chart tab. Follows the reader's tab."
+                  },
+                  "regressionType": {
+                    "type": "string",
+                    "default": "none",
+                    "description": "Model that the Scatter plot draws with its formula. Exponential ignores points with y ≤ 0, Logarithmic with x ≤ 0.",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "none",
+                          "Linear Regression",
+                          "Polynomial Regression",
+                          "Local Regression",
+                          "Exponential Regression",
+                          "Logarithmic Regression"
+                        ]
+                      },
+                      {
+                        "deprecated": true,
+                        "description": "Older names, read as linear, polynomial of degree 2, local, or with spaces for underscores.",
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "linear",
+                              "quadratic",
+                              "loess"
+                            ]
+                          },
+                          {
+                            "pattern": "^[A-Z][a-z]+_Regression$"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "scatterLines": {
+                    "type": "array",
+                    "default": [],
+                    "description": "Lines in the Scatter plot, in data units, such as a guessed trend. Learners can draw, move and delete lines.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "x1",
+                        "y1",
+                        "x2",
+                        "y2"
+                      ],
+                      "properties": {
+                        "x1": {
+                          "type": "number",
+                          "description": "First end, x."
+                        },
+                        "y1": {
+                          "type": "number",
+                          "description": "First end, y."
+                        },
+                        "x2": {
+                          "type": "number",
+                          "description": "Second end, x."
+                        },
+                        "y2": {
+                          "type": "number",
+                          "description": "Second end, y."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Legend label. Default: \"Line n\"."
+                        }
+                      }
+                    }
+                  },
+                  "teacherOptions": {
+                    "type": "object",
+                    "description": "What learners may do; ignored while editing. Each key defaults to true.",
+                    "properties": {
+                      "changeData": {
+                        "type": "boolean",
+                        "description": "Edit title, names, values and colors in the Data tab. Learners can always add, move and delete Scatter plot points, but Apply Changes to Data, which writes them into the table, needs changeData and addRemoveData; so false freezes the table's values."
+                      },
+                      "addRemoveData": {
+                        "type": "boolean",
+                        "description": "Add, delete and clear rows and columns."
+                      },
+                      "changeOptions": {
+                        "type": "boolean",
+                        "description": "Change the type, axes, filters and settings of chart tabs and the Scatter plot's model and options (not its axes)."
+                      },
+                      "showData": {
+                        "type": "boolean",
+                        "description": "Show the table; false shows the chart in its place and turns off bar chart tooltips."
+                      },
+                      "showLockedOptions": {
+                        "type": "boolean",
+                        "description": "List locked options, disabled, in the settings dialog."
+                      },
+                      "showOptions": {
+                        "type": "boolean",
+                        "deprecated": true,
+                        "description": "Not read; a block that opens on the Scatter plot still lists it, since the widget writes any missing teacherOptions key back into the block when it loads."
+                      }
+                    }
+                  },
+                  "scatterDatasets": {
+                    "type": "object",
+                    "deprecated": true,
+                    "description": "Version 1 scatter points: when the Scatter plot opens, they replace the table. The current form is derived and not saved."
+                  },
+                  "hasPendingScatterChanges": {
+                    "type": "boolean",
+                    "deprecated": true,
+                    "description": "Ignored; removed with the next change."
+                  }
+                }
+              },
+              "description": "The table, the chart tabs, the Scatter plot's model and lines, and what learners may change."
+            }
+          ],
           "tagName": "webwriter-chart",
           "customElement": true
         },

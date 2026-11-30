@@ -53,20 +53,26 @@ function normalizeScatterCellValue(value: unknown): number | string {
   return "";
 }
 
+/** Whether saved scatter data has the format of version 1 (sets of several points), which still has to move into the table. */
+export function isLegacyScatterDatasets(scatterDatasets: unknown): boolean {
+  const sets = (scatterDatasets as Partial<ScatterDatasets> | null | undefined)?.sets;
+  return Array.isArray(sets) && sets.some((set) => (set?.dimensional_data ?? []).length !== 1);
+}
+
 /**
- * Older documents (and some shipped snippets) stored scatter points only in
- * `scatterDatasets`, as sets holding many `dimensional_data` rows. The fixed
- * scatter tab now reads the shared `chart.datasets` table, where every row is one
- * point, so derived sets always hold exactly one row. Returns the legacy points
- * converted into a `chart.datasets` table plus the axis indexes that were
- * selected, or `null` when the state is already in the current format.
+ * Documents of version 1 stored scatter points only in `scatterDatasets`, as
+ * sets holding many `dimensional_data` rows. The fixed scatter tab now reads the
+ * shared `chart.datasets` table, where every row is one point, so derived sets
+ * always hold exactly one row. Returns the legacy points converted into a
+ * `chart.datasets` table, the title of the scatter data (else the chart's) and
+ * the axis indexes that were selected, or `null` when the state is already in
+ * the current format.
  */
 export function migrateLegacyScatterDatasets(
   state: ChartState
-): { datasets: ChartState["chart"]["datasets"]; xAxisIndex: number; yAxisIndex: number } | null {
-  const legacySets = state.scatterDatasets?.sets ?? [];
-  const isLegacy = legacySets.some((set) => (set.dimensional_data ?? []).length !== 1);
-  if (!isLegacy) return null;
+): { title: string; datasets: ChartState["chart"]["datasets"]; xAxisIndex: number; yAxisIndex: number } | null {
+  if (!isLegacyScatterDatasets(state.scatterDatasets)) return null;
+  const legacySets = state.scatterDatasets.sets;
 
   const labels: string[] = [];
   for (const set of legacySets) {
@@ -99,7 +105,9 @@ export function migrateLegacyScatterDatasets(
     yAxisIndex = labels.findIndex((_, index) => index !== xAxisIndex);
   }
 
-  return { datasets: { labels, sets }, xAxisIndex, yAxisIndex: Math.max(0, yAxisIndex) };
+  // The table now holds the points of the scatter plot, so it takes their title as well.
+  const title = state.scatterDatasets.title || state.chart.title;
+  return { title, datasets: { labels, sets }, xAxisIndex, yAxisIndex: Math.max(0, yAxisIndex) };
 }
 
 export function deriveFixedScatterDatasets(

@@ -17,7 +17,9 @@ export type OptionDefinitions = Record<string, OptionDef>;
 
 export type OptionValues = Record<string, TypeMapping[keyof TypeMapping]>;
 
+/** What learners may do outside edit mode (all true by default). schemas/chart.schema.json describes each key. */
 export type TeacherOptions = {
+  /** Not read by the widget. */
   showOptions: boolean;
   showData: boolean;
   showLockedOptions: boolean;
@@ -114,6 +116,11 @@ export interface DrawnLine {
   x1: number; y1: number; x2: number; y2: number; name?: string;
 }
 
+/**
+ * The JSON object of the widget's data block (`<script type="application/json" slot="data">`). Keys a block leaves out
+ * take the defaults of `defaultChartState`; `chart.optionDefinition` is derived and never saved. schemas/chart.schema.json
+ * describes the authored shape.
+ */
 export interface ChartState {
   teacherOptions: TeacherOptions;
   scatterDatasets: ScatterDatasets;

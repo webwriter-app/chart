@@ -113,15 +113,9 @@ isOptionHiddenForAxes(key: string, x_axis_type: string | undefined, y_axis_type:
         break;
       case "polynomialDegree":
       case "loessSpan":
-        if (x_axis_type !== "number" || y_axis_type !== "number") {
-          disabled = true;
-        }
-        break;
+      // The plot draws points, and so their mean lines, only for two number columns.
       case "showMean":
-        if (
-          (x_axis_type !== "number" && y_axis_type !== "number") ||
-          (x_axis_type === "number" && y_axis_type === "number")
-        ) {
+        if (x_axis_type !== "number" || y_axis_type !== "number") {
           disabled = true;
         }
         break;

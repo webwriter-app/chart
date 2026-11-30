@@ -8,8 +8,14 @@ import rainCsv from "./fixtures/rain.csv"
 import noRowsCsv from "./fixtures/no-rows.csv"
 import snippet from "../snippets/scatterplot-exercise.html"
 import barSnippet from "../snippets/bar+line-chart.html"
+import meanSnippet from "../snippets/mean-median-exercise.html"
+import pieSnippet from "../snippets/pie+doughnut-chart.html"
+import polarSnippet from "../snippets/polar-area-chart.html"
+import radarSnippet from "../snippets/radar-chart.html"
+import sunscreenSnippet from "../snippets/sunscreen-exercise.html"
 import { themedPalette } from "../src/components/theme"
-import { block, mount, saved, unmountAll, waitFor } from "./helpers"
+import { availableRegressions } from "../src/components/charts/chart-registry"
+import { block, mount, saved, unmountAll, wait, waitFor } from "./helpers"
 
 mocha.setup(getMochaConfig())
 
@@ -39,7 +45,8 @@ describe("<webwriter-chart>", function () {
       })
 
       it("renders the scatter plot from the data block", function () {
-        assert.equal(widget.sharedState.chart.title, "My fancy Chart")
+        assert.equal(widget.sharedState.chart.title, "Betriebszahlen")
+        assert.lengthOf(scatter._plotPoints(), 11)
       })
 
       it("passes permissions to the components in the shadow tree", function () {
@@ -53,7 +60,7 @@ describe("<webwriter-chart>", function () {
         await waitFor(() => saved(widget).regressionType === "none", "the write")
         assert.lengthOf(widget.querySelectorAll('script[slot="data"]'), 1)
         assert.notProperty(saved(widget).chart, "optionDefinition")
-        assert.equal(saved(widget).chart.title, "My fancy Chart")
+        assert.equal(saved(widget).chart.title, "Betriebszahlen")
         assert.equal(Object.keys(saved(widget)).sort().join(), keysBefore)
       })
 
@@ -199,6 +206,222 @@ describe("<webwriter-chart>", function () {
     assert.equal(saved(widget).regressionType, "linear")
   })
 
+  describe("saved state", function () {
+    const withBlock = (data: object) =>
+      mount(`<webwriter-chart><script type="application/json" slot="data">${JSON.stringify(data)}</script></webwriter-chart>`, { edit: true })
+
+    it("reads the regression names that older versions saved", async function () {
+      const names = {
+        linear: "Linear Regression", quadratic: "Polynomial Regression", loess: "Local Regression",
+        Linear_Regression: "Linear Regression", Logarithmic_Regression: "Logarithmic Regression", "Local Regression": "Local Regression",
+      }
+      for (const [name, read] of Object.entries(names)) {
+        const widget = withBlock({ regressionType: name })
+        await widget.updateComplete
+        assert.equal(widget.sharedState.regressionType, read, name)
+      }
+      for (const value of [null, 3]) {
+        const widget = withBlock({ regressionType: value })
+        await widget.updateComplete
+        assert.equal(widget.sharedState.regressionType, "none", String(value))
+      }
+    })
+
+    it("shows and picks the regression model in its menu", async function () {
+      const widget = mount(snippet, { edit: true })
+      const scatter = await ready(widget)
+      const select = await waitFor(() => widget.shadowRoot.querySelector("sl-select.select-regression"), "the model menu")
+      await waitFor(() => select.selectedOptions?.[0]?.getTextLabel() === "Linear Regression", "the saved model in the menu")
+      select.value = String(availableRegressions.indexOf("Exponential Regression"))
+      select.dispatchEvent(new CustomEvent("sl-change", { bubbles: true, composed: true }))
+      await waitFor(() => saved(widget).regressionType === "Exponential Regression", "the write")
+      await waitFor(() => scatter._computeChartAnnotations().formula, "the fitted curve")
+    })
+
+    it("moves the points of a version 1 scatter block into the table, with their title", async function () {
+      const widget = withBlock({
+        activeVisualizationId: "viz-scatterplot-fixed",
+        scatterDatasets: {
+          title: "Runs",
+          sets: [{
+            color: "#112233", name: "Run", ids: [1, 2, 3], labels: ["km", "min"], typeOfEachData: ["number", "number"],
+            dimensional_data: [{ data: [5, 30], selected: false }, { data: [10, 62], selected: false }, { data: [8, 50], selected: false }],
+            filter: { label: "", type: "none", index_in_labels: -1 },
+          }],
+          selected: { axis: { x: "min", y: "km" }, dataset_indexes: [0] },
+        },
+        chart: { title: "My fancy Chart", selectedType: "Scatter plot", datasets: { labels: ["Red"], sets: [{ name: "A", color: "#000000", colors: ["#000000"], data: [1] }] } },
+      })
+      await waitFor(() => widget.sharedState.chart.datasets.sets.length === 3, "the migration")
+      assert.equal(widget.sharedState.chart.title, "Runs")
+      assert.deepEqual(widget.sharedState.chart.datasets.labels, ["km", "min"])
+      assert.deepEqual(widget.sharedState.chart.datasets.sets.map((set: any) => [set.name, ...set.data]), [["Run 1", 5, 30], ["Run 2", 10, 62], ["Run 3", 8, 50]])
+      assert.equal(widget.scatterXAxis, 1)
+      assert.equal(widget.scatterYAxis, 0)
+      await waitFor(() => saved(widget).chart.title === "Runs", "the write")
+      await waitFor(() => !("scatterDatasets" in saved(widget)), "the old points to leave the block")
+      assert.lengthOf(saved(widget).chart.datasets.sets, 3)
+    })
+
+    it("keeps the points of a version 1 block until the scatter plot moves them into the table", async function () {
+      const legacy = {
+        title: "Runs",
+        sets: [{ color: "#112233", name: "Run", ids: [1, 2], labels: ["km", "min"], typeOfEachData: ["number", "number"], dimensional_data: [{ data: [5, 30], selected: false }, { data: [10, 62], selected: false }], filter: { label: "", type: "none", index_in_labels: -1 } }],
+        selected: { axis: { x: "km", y: "min" }, dataset_indexes: [0] },
+      }
+      const widget = withBlock({ activeVisualizationId: "viz-1", visualizations: [{ id: "viz-1", name: "Bars", selectedType: "Bar" }], scatterDatasets: legacy })
+      await widget.updateComplete
+      widget.sharedState = { ...widget.sharedState, regressionType: "Linear Regression" }
+      await waitFor(() => saved(widget).regressionType === "Linear Regression", "the write")
+      assert.deepEqual(saved(widget).scatterDatasets, legacy)
+    })
+
+    it("keeps unapplied plot edits out of the data block", async function () {
+      const widget = mount(snippet, { edit: true })
+      const scatter = await ready(widget)
+      scatter._hasPendingChanges = true
+      await waitFor(() => widget.sharedState.hasPendingScatterChanges, "the pending edits")
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      assert.notProperty(saved(widget), "hasPendingScatterChanges")
+      // A flag that an older version saved is ignored, and it goes with the next change, not with a read.
+      const older = withBlock({ ...saved(widget), regressionType: "none", hasPendingScatterChanges: true })
+      await older.updateComplete
+      assert.notOk(older.sharedState.hasPendingScatterChanges, "pending edits came back from the block")
+      older.sharedState = { ...older.sharedState }
+      await wait(100)
+      assert.isTrue(saved(older).hasPendingScatterChanges, "a state without a change wrote the block")
+      older.sharedState = { ...older.sharedState, regressionType: "Linear Regression" }
+      await waitFor(() => saved(older).regressionType === "Linear Regression", "the write")
+      assert.notProperty(saved(older), "hasPendingScatterChanges")
+    })
+
+    it("derives the scatter datasets without writing them", async function () {
+      const widget = mount(sunscreenSnippet)
+      const text = block(widget)!.textContent
+      await waitFor(() => widget.sharedState.scatterDatasets.sets.length === 12, "the derived datasets")
+      await wait(300)
+      assert.equal(block(widget)!.textContent, text)
+      // A copy that an older version saved goes with the next change.
+      const data = { ...JSON.parse(text!), scatterDatasets: widget.sharedState.scatterDatasets }
+      unmountAll()
+      const older = withBlock(data)
+      await waitFor(() => older.sharedState.scatterDatasets.sets.length === 12, "the derived datasets")
+      await wait(300)
+      assert.property(saved(older), "scatterDatasets", "reading the block wrote it")
+      older.sharedState = { ...older.sharedState, regressionType: "none" }
+      await waitFor(() => saved(older).regressionType === "none", "the write")
+      assert.notProperty(saved(older), "scatterDatasets")
+    })
+
+    it("offers Show Mean for a scatter plot of two number columns", async function () {
+      const widget = mount(meanSnippet, { edit: true })
+      await ready(widget)
+      widget.configureChart()
+      const settings = widget.shadowRoot.querySelector("wwci-chart-settings")
+      const names = () => Array.from(settings.shadowRoot.querySelectorAll(".text"), (p: any) => p.textContent.trim())
+      await waitFor(() => names().includes("Show Mean"), "Show Mean in the settings")
+    })
+  })
+
+  it("lets learners apply plot edits to the table only with changeData and addRemoveData", async function () {
+    const applyButton = (widget: any) => widget.shadowRoot.querySelector('sl-button[variant="primary"]')
+    const base = saved(mount(snippet))
+    unmountAll()
+    // Each case turns one permission off; the author may apply edits regardless.
+    for (const [key, edit] of [["changeData", false], ["addRemoveData", false], ["changeData", true]] as const) {
+      const data = { ...base, teacherOptions: { ...base.teacherOptions, [key]: false } }
+      const widget = mount(`<webwriter-chart scatter-x="1" scatter-y="0"><script type="application/json" slot="data">${JSON.stringify(data)}</script></webwriter-chart>`, { edit })
+      const scatter = await ready(widget)
+      const table = JSON.stringify(saved(widget).chart.datasets)
+      scatter._sel.add(0); scatter._selCount = 1
+      scatter.deleteSelection()
+      await waitFor(() => scatter._hasPendingChanges, "the plot edit")
+      if (edit) {
+        await waitFor(() => applyButton(widget), "the Apply button for the author")
+        widget.applyScatterChanges()
+        await waitFor(() => JSON.stringify(saved(widget).chart.datasets) !== table, "the author's edit in the table")
+      } else {
+        assert.isNull(applyButton(widget), `the Apply button is offered without ${key}`)
+        widget.applyScatterChanges()
+        await wait(200)
+        assert.equal(JSON.stringify(saved(widget).chart.datasets), table, `a plot edit reached the table without ${key}`)
+      }
+      unmountAll()
+    }
+    const open = mount(snippet)
+    await ready(open)
+    assert.isOk(await waitFor(() => applyButton(open), "the Apply button"), "the Apply button is missing for learners with both permissions")
+  })
+
+  describe("snippets", function () {
+    const snippets: Record<string, string> = {
+      "scatterplot-exercise": snippet, "mean-median-exercise": meanSnippet, "bar+line-chart": barSnippet, "pie+doughnut-chart": pieSnippet,
+      "polar-area-chart": polarSnippet, "radar-chart": radarSnippet, "sunscreen-exercise": sunscreenSnippet,
+    }
+    const plain = (name: string) => name.replace(/_/g, " ").trim()
+    /** The names that the `yColumns` filter of a chart tab can list. */
+    const series = (data: any, viz: any) => {
+      const { labels, sets } = data.chart.datasets
+      const x = viz.xAxisIndex ?? -1
+      return (x === -2 ? sets.map((set: any) => set.name) : labels.filter((_: string, i: number) => i !== x)).map(plain)
+    }
+    const checkBlock = (data: any, where: string) => {
+      for (const key of ["scatterDatasets", "lineDatasets", "hasPendingScatterChanges"]) assert.notProperty(data, key, where)
+      assert.include(availableRegressions, data.regressionType ?? "none", where)
+      // The Data tab adds and deletes columns in each row's colors, so every row needs the array.
+      for (const set of data.chart.datasets.sets) assert.isArray(set.colors, `${where}: colors of ${set.name}`)
+      for (const viz of data.visualizations ?? []) {
+        for (const name of viz.yColumns ?? []) assert.include(series(data, viz), plain(name), `${where}: filter of ${viz.name}`)
+      }
+    }
+
+    for (const [name, html] of Object.entries(snippets)) {
+      it(`${name} holds a current data block, translated, without editor artifacts`, function () {
+        const template = document.createElement("template")
+        template.innerHTML = html
+        const widget = template.content.querySelector("webwriter-chart")!
+        assert.notMatch(widget.getAttribute("class") ?? "", /\bww-/)
+        assert.isFalse(widget.hasAttribute("tabindex"))
+        assert.isFalse(widget.hasAttribute("contenteditable"))
+        const text = widget.querySelector('script[slot="data"]')!.textContent!
+        checkBlock(JSON.parse(text), name)
+        const localization = JSON.parse(template.content.querySelector("script.snippet-localization")?.textContent ?? "{}")
+        const translations = localization[`${text.trim()}#1`]
+        assert.isObject(translations, "the data block has no translations")
+        for (const [locale, translated] of Object.entries(translations as Record<string, string>)) checkBlock(JSON.parse(translated), `${name} (${locale})`)
+      })
+    }
+
+    it("reads the snippets and a short block without writing them", async function () {
+      const short = `<webwriter-chart><script type="application/json" slot="data">{"chart":{"title":"T","datasets":{"labels":["a","b"],"sets":[{"name":"r","data":[1,2]}]}}}</script></webwriter-chart>`
+      for (const [name, html] of Object.entries({ ...snippets, short })) {
+        for (const edit of [false, true]) {
+          const widget = mount(html, { edit })
+          const text = block(widget)!.textContent
+          await widget.updateComplete
+          await wait(500)
+          assert.equal(block(widget)!.textContent, text, `${name}${edit ? " in edit mode" : ""}`)
+          unmountAll()
+        }
+      }
+    })
+
+    it("plots every runner of the mean and median exercise", async function () {
+      const scatter = await ready(mount(meanSnippet))
+      assert.lengthOf(scatter._plotPoints(), 30)
+    })
+
+    it("draws the Pie Chart tab as a pie", async function () {
+      const widget = mount(pieSnippet)
+      await waitFor(() => widget.shadowRoot.querySelector("pie-chart")?.chartHelper?.chart, "the pie chart")
+    })
+
+    it("plots every fruit in the scatter plot of the pie and doughnut snippet", async function () {
+      const scatter = await ready(mount(pieSnippet))
+      assert.lengthOf(scatter._plotPoints(), 6)
+    })
+  })
+
   describe("conversions and signals", function () {
     const empty = () => mount("<webwriter-chart></webwriter-chart>", { edit: true })
     const fragmentOf = (html: string) => document.createRange().createContextualFragment(html)
@@ -282,6 +505,7 @@ describe("<webwriter-chart>", function () {
     })
 
     it("publishes the data as a table signal", async function () {
+      assert.equal(WebwriterChart.signals.table.shape, "table")
       const widget = mount(barSnippet)
       await widget.updateComplete
       const signal = widget.signals.table
@@ -377,6 +601,16 @@ describe("<webwriter-chart>", function () {
       await new Promise((resolve) => setTimeout(resolve, 100))
       assert.equal(JSON.stringify(saved(widget).scatterDatasets), before)
       lifetime.abort()
+    })
+
+    it("labels its data-from effect in the widget's language", async function () {
+      const widget = mount(barSnippet)
+      await widget.updateComplete
+      assert.equal(widget.effects["data-from"].label, "Chart data from")
+      assert.strictEqual(widget.effects["data-from"].connect, WebwriterChart.effects["data-from"].connect)
+      assert.deepEqual(widget.effects["data-from"].accepts, ["table"])
+      widget.setAttribute("lang", "de")
+      await waitFor(() => widget.effects["data-from"].label === "Diagrammdaten aus", "the German label")
     })
 
     it("ignores a source that is not a table", async function () {
