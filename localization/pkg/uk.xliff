@@ -7,9 +7,9 @@
 <unit id="label"><segment><source>Charts</source><target>Діаграми</target></segment></unit>
 </file>
 <file id="./snippets/scatterplot-exercise.html" original="./snippets/scatterplot-exercise.html">
-<unit id="label"><segment><source>Scatterplot-Exercise</source><target>Вправа зі створення діаграми розсіювання</target></segment></unit>
+<unit id="label"><segment><source>Scatterplot Exercise</source><target>Вправа зі створення діаграми розсіювання</target></segment></unit>
 </file>
 <file id="./snippets/mean-median-exercise.html" original="./snippets/mean-median-exercise.html">
-<unit id="label"><segment><source>Mean-Median-Exercise</source><target>Середнє значення — медіана — вправи</target></segment></unit>
+<unit id="label"><segment><source>Mean and Median Exercise</source><target>Середнє значення — медіана — вправи</target></segment></unit>
 </file>
 </xliff>
