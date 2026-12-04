@@ -7,9 +7,9 @@
 <unit id="label"><segment><source>Charts</source><target>الرسوم البيانية</target></segment></unit>
 </file>
 <file id="./snippets/scatterplot-exercise.html" original="./snippets/scatterplot-exercise.html">
-<unit id="label"><segment><source>Scatterplot-Exercise</source><target>تمرين على مخطط الانتشار</target></segment></unit>
+<unit id="label"><segment><source>Scatterplot Exercise</source><target>تمرين على مخطط الانتشار</target></segment></unit>
 </file>
 <file id="./snippets/mean-median-exercise.html" original="./snippets/mean-median-exercise.html">
-<unit id="label"><segment><source>Mean-Median-Exercise</source><target>المتوسط - الوسيط - التمرين</target></segment></unit>
+<unit id="label"><segment><source>Mean and Median Exercise</source><target>المتوسط - الوسيط - التمرين</target></segment></unit>
 </file>
 </xliff>

@@ -7,9 +7,9 @@
 <unit id="label"><segment><source>Charts</source><target>차트</target></segment></unit>
 </file>
 <file id="./snippets/scatterplot-exercise.html" original="./snippets/scatterplot-exercise.html">
-<unit id="label"><segment><source>Scatterplot-Exercise</source><target>산점도-연습문제</target></segment></unit>
+<unit id="label"><segment><source>Scatterplot Exercise</source><target>산점도-연습문제</target></segment></unit>
 </file>
 <file id="./snippets/mean-median-exercise.html" original="./snippets/mean-median-exercise.html">
-<unit id="label"><segment><source>Mean-Median-Exercise</source><target>평균-중앙값-운동</target></segment></unit>
+<unit id="label"><segment><source>Mean and Median Exercise</source><target>평균-중앙값-운동</target></segment></unit>
 </file>
 </xliff>

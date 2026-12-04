@@ -7,9 +7,9 @@
 <unit id="label"><segment><source>Charts</source><target>Kaaviot</target></segment></unit>
 </file>
 <file id="./snippets/scatterplot-exercise.html" original="./snippets/scatterplot-exercise.html">
-<unit id="label"><segment><source>Scatterplot-Exercise</source><target>Pistekuvaaja-harjoitus</target></segment></unit>
+<unit id="label"><segment><source>Scatterplot Exercise</source><target>Pistekuvaaja-harjoitus</target></segment></unit>
 </file>
 <file id="./snippets/mean-median-exercise.html" original="./snippets/mean-median-exercise.html">
-<unit id="label"><segment><source>Mean-Median-Exercise</source><target>Keskiarvo – mediaani – liikunta</target></segment></unit>
+<unit id="label"><segment><source>Mean and Median Exercise</source><target>Keskiarvo- ja mediaaniharjoitus</target></segment></unit>
 </file>
 </xliff>

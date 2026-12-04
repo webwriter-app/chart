@@ -7,9 +7,9 @@
 <unit id="label"><segment><source>Charts</source><target>Diagrammer</target></segment></unit>
 </file>
 <file id="./snippets/scatterplot-exercise.html" original="./snippets/scatterplot-exercise.html">
-<unit id="label"><segment><source>Scatterplot-Exercise</source><target>Spredningsdiagram-øvelse</target></segment></unit>
+<unit id="label"><segment><source>Scatterplot Exercise</source><target>Spredningsdiagram-øvelse</target></segment></unit>
 </file>
 <file id="./snippets/mean-median-exercise.html" original="./snippets/mean-median-exercise.html">
-<unit id="label"><segment><source>Mean-Median-Exercise</source><target>Gennemsnit – Median – Træning</target></segment></unit>
+<unit id="label"><segment><source>Mean and Median Exercise</source><target>Øvelse i gennemsnit og median</target></segment></unit>
 </file>
 </xliff>
