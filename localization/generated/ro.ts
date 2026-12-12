@@ -2,7 +2,7 @@
     // Do not modify this file by hand!
     // Re-generate this file by running lit-localize
 
-
+    
     import {str} from '@lit/localize';
 
     /* eslint-disable no-irregular-whitespace */
@@ -36,11 +36,14 @@
 's36f26f6aef018e04': `Diagrama de zonă polară`,
 's380ecc0df3cd6a9f': `Fișierul nu a putut fi citit. Asigură-te că este un fișier Excel sau CSV valid.`,
 's383e1658e0bde119': `Toate seriile`,
+'s3c40a9b99f505ae0': str`Această specificație Vega-Lite nu poate fi desenată: ${0}`,
+'s427c911bda837560': `Această specificație Vega-Lite depășește 64 KiB, așa că nu este desenată.`,
 's454003c366dd48f0': `Afișează corelația`,
 's4ac65d66ac4579e9': `Umplut`,
 's4ccf09d603496eb5': `Scala minimă`,
 's4ce9f3d60360110b': `Scala maximă`,
 's573581bd694a2dc1': `Faceți dublu clic pe puncte sau faceți clic pe o linie pentru a le selecta mai întâi`,
+'s584e502384c1b0c6': `Textul nu este JSON valid.`,
 's5b73a90cdea7a562': `Editează coordonatele`,
 's5be250e35cab2f5c': `Alege o culoare personalizată`,
 's5e8250fb85d64c23': `Închide`,
@@ -103,4 +106,17 @@
 'se8aa1cc7653c6ba2': `Ai adus propriul set de date?`,
 'seed653f9fe02893d': `Regresie exponențială`,
 'sf5dc01a3ccf20c4a': str`Seria ${0}`,
+'s49c9825bcff0fb11': str`This map cannot be drawn: ${0}`,
+'sacbffcc831bc2865': `World map`,
+'s0a2b0b9a27a681c4': str`Map of ${0}`,
+'s6a71b40103725331': str`There is no map of the regions "${0}".`,
+'sb51270e19988f9bd': `Region`,
+'sba1366429f80e1ca': str`Not on the map: ${0}`,
+'s41f7dca46d3f1b4a': `Value`,
+'s3645fd5338d68afd': `Countries of the world`,
+'s374f9d57e3c0790a': `Regions`,
+'s57472465a23b41db': `Values`,
+'s0aff585e930bcbcf': `Add a row for each region`,
+'s1e187919b52639f1': `Map`,
     };
+  

@@ -2,7 +2,7 @@
     // Do not modify this file by hand!
     // Re-generate this file by running lit-localize
 
-
+    
     import {str} from '@lit/localize';
 
     /* eslint-disable no-irregular-whitespace */
@@ -45,6 +45,15 @@
 'se1b3519fe89f4ffc': `Scatter plot`,
 's66f26fdcbe2101eb': `Chart`,
 's194bf0f1cc99bf38': `Add visualization`,
+'s3c40a9b99f505ae0': str`This Vega-Lite spec cannot be drawn: ${0}`,
+'s427c911bda837560': `This Vega-Lite spec is larger than 64 KiB, so it is not drawn.`,
+'s49c9825bcff0fb11': str`This map cannot be drawn: ${0}`,
+'sacbffcc831bc2865': `World map`,
+'s0a2b0b9a27a681c4': str`Map of ${0}`,
+'s6a71b40103725331': str`There is no map of the regions "${0}".`,
+'sb51270e19988f9bd': `Region`,
+'sba1366429f80e1ca': str`Not on the map: ${0}`,
+'s41f7dca46d3f1b4a': `Value`,
 's0bb151c9319a6813': `X-Axis`,
 's602805b1eb3106c6': `Y-Axis`,
 's83a0b17c8929365a': `Transfer your plot changes into the data table`,
@@ -56,13 +65,19 @@
 'sc3f59ad27535ed54': `Spokes`,
 's36698f2375b94e75': `All spokes`,
 's383e1658e0bde119': `All series`,
+'s3645fd5338d68afd': `Countries of the world`,
+'s374f9d57e3c0790a': `Regions`,
+'s57472465a23b41db': `Values`,
+'s0aff585e930bcbcf': `Add a row for each region`,
 's949645bf1d8d57d9': `Pie Chart`,
 's098c7cd9fea6205b': `Doughnut Chart`,
 's8b2d6a8bfb92cf22': `Bar Chart`,
 'se7f20b3f2e2266eb': `Line Chart`,
 's36f26f6aef018e04': `Polar Area Chart`,
 's74eac1ec007cd4f7': `Radar Chart`,
+'s1e187919b52639f1': `Map`,
 's1c5d85ee2e023759': `Chart type`,
+'s31bccdb022de127c': `Chart settings`,
 'scf2226e954d643b0': `Not enough data points for this regression model:`,
 'sd9617fc541e589df': `No regression`,
 's657a38e4ed34ebb5': `Linear Regression`,
@@ -98,9 +113,10 @@
 's573581bd694a2dc1': `Double-click points or click a line to select them first`,
 's32b873a2dfa6c573': `selected points`,
 's8a1650bddf8ecd32': `selected point`,
+'s584e502384c1b0c6': `The text is not valid JSON.`,
 's2093b1bf84864b8f': `Chart data from`,
-'s31bccdb022de127c': `Chart settings`,
 's848a7817b9afdc66': `Remove all data from the chart?`,
 's5e8250fb85d64c23': `Close`,
 's9c83e9e54d545adb': `The file needs a header row and at least one row with a name and values.`,
     };
+  

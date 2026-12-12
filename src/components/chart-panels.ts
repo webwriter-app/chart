@@ -39,15 +39,46 @@ export function renderDataPanel(host: WebwriterChart, visible: boolean, canAddRe
   `;
 }
 
+/** The chart of a Vega-Lite tab, drawn from its spec. */
+function renderVegaLite(host: WebwriterChart, viz: Visualization) {
+  const state = host.sharedState;
+  return keyed(viz.id, html`
+    <div class="chart-host-wrap">
+      <vega-lite-chart
+        .spec=${viz.spec}
+        .datasets=${state.chart.datasets}
+        label=${state.chart.title}
+      ></vega-lite-chart>
+    </div>
+  `);
+}
+
+/** The map of a Map tab, drawn from its settings. */
+function renderMap(host: WebwriterChart, viz: Visualization) {
+  const state = host.sharedState;
+  return keyed(viz.id, html`
+    <div class="chart-host-wrap">
+      <map-chart
+        .settings=${viz.map}
+        .datasets=${state.chart.datasets}
+        label=${state.chart.title}
+        locale=${host.localize.getLocale()}
+      ></map-chart>
+    </div>
+  `);
+}
+
 /** The chart of the active visualization: the scatter plot, or the chart element of the selected type. */
 function renderChartDisplay(host: WebwriterChart, viz: Visualization | undefined, isScatterTab: boolean) {
   const state = host.sharedState;
   const labels = state.chart.datasets.labels ?? [];
   const validScatterAxes = labels.length >= 2 && host.scatterXAxis !== host.scatterYAxis;
   const axes = chartAxisProps(viz, labels, state.chart.datasets.sets ?? []);
+  const vegaLite = !isScatterTab && viz?.selectedType === "Vega-Lite";
+  const map = !isScatterTab && viz?.selectedType === "Map";
 
   return html`
-    <div id="display-chart" class="chart-display-wrap" part="chart">
+    <div id="display-chart" class="chart-display-wrap ${vegaLite || map ? "vega-lite" : ""}" part="chart">
       <div class="chart-host-wrap"
            style="display:${isScatterTab && validScatterAxes ? 'block' : 'none'};">
         <scatter-chart-js
@@ -68,7 +99,10 @@ function renderChartDisplay(host: WebwriterChart, viz: Visualization | undefined
         </div>
       ` : ""}
 
-      ${!isScatterTab
+      ${vegaLite && viz ? renderVegaLite(host, viz) : ""}
+      ${map && viz ? renderMap(host, viz) : ""}
+
+      ${!isScatterTab && !vegaLite && !map
         ? keyed(
             axes.key,
             getChart(
@@ -105,6 +139,12 @@ export function renderChartPanel(
         ? html`
             ${renderVizTypeRow(host, viz, isScatterTab, canChangeOptions)}
             ${isScatterTab ? renderRegressionRow(host, editing) : ""}
+            ${!isScatterTab && viz?.selectedType === "Vega-Lite" && canChangeOptions && host.specEditorOpen
+              ? html`<vega-lite-editor
+                  .spec=${viz.spec}
+                  @wwci-spec-change=${(e: CustomEvent) => host.changeVizSpec(viz.id, e.detail.spec)}
+                ></vega-lite-editor>`
+              : ""}
             ${renderChartDisplay(host, viz, isScatterTab)}
           `
         : html`

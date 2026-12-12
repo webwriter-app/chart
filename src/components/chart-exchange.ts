@@ -6,6 +6,8 @@ import {
 } from "../model/dataset-exchange";
 import type { ChartState } from "../model/models";
 import type { WebwriterChart } from "../widgets/webwriter-chart";
+import type { VegaLiteChart } from "./charts/vega-lite-chart";
+import type { MapChart } from "./charts/map-chart";
 
 export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -116,11 +118,18 @@ function paperColor(host: HTMLElement) {
   return "#fff";
 }
 
+/** The canvas of the chart on screen: that of a Chart.js chart, or a Vega-Lite chart or map drawn on one. */
+async function visibleCanvas(host: WebwriterChart): Promise<HTMLCanvasElement | null | undefined> {
+  const vegaLite = Array.from(host.renderRoot.querySelectorAll<VegaLiteChart | MapChart>("vega-lite-chart, map-chart")).find((chart) => chart.getClientRects().length > 0);
+  if (vegaLite) return vegaLite.toCanvas();
+  return Array.from(host.renderRoot.querySelectorAll(CHART_ELEMENTS), (chart) => chart.shadowRoot?.querySelector("canvas"))
+    .find((candidate) => candidate && candidate.getClientRects().length > 0);
+}
+
 /** The picture of the chart that is on screen, on the page color (white without one). Null while no chart is shown. */
 export async function exportPng(this: WebwriterChart): Promise<File | null> {
   const host = this;
-  const canvas = Array.from(host.renderRoot.querySelectorAll(CHART_ELEMENTS), (chart) => chart.shadowRoot?.querySelector("canvas"))
-    .find((candidate) => candidate && candidate.getClientRects().length > 0);
+  const canvas = await visibleCanvas(host);
   if (!canvas || !canvas.width || !canvas.height) return null;
   const flat = document.createElement("canvas");
   flat.width = canvas.width;

@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/chart",
-  "version": "2.2.1",
+  "version": "2.4.0",
   "description": "Create and edit charts from data with an interactive visual editor.",
   "keywords": [
     "webwriter-widget",
@@ -147,6 +147,9 @@
     "@webwriter/widget": "^1.6.0",
     "chart.js": "^4.6.2",
     "lit": "^3.3.3",
+    "vega": "^6.4.2",
+    "vega-interpreter": "^2.3.2",
+    "vega-lite": "^6.5.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "prebuiltDependencies": [
@@ -177,6 +180,7 @@
     "./snippets/polar-area-chart.html": "./snippets/polar-area-chart.html",
     "./snippets/radar-chart.html": "./snippets/radar-chart.html",
     "./snippets/sunscreen-exercise.html": "./snippets/sunscreen-exercise.html",
+    "./snippets/vega-lite-chart.html": "./snippets/vega-lite-chart.html",
     "./icon": "./icon.svg",
     "./preview": "./assets/preview.mp4",
     "./preview/de": "./assets/preview-de.mp4",
@@ -210,6 +214,14 @@
     "./tests/modules.*": {
       "source": "./tests/modules.test.ts",
       "default": "./dist/tests/modules.*"
+    },
+    "./tests/vega-lite.*": {
+      "source": "./tests/vega-lite.test.ts",
+      "default": "./dist/tests/vega-lite.*"
+    },
+    "./tests/map.*": {
+      "source": "./tests/map.test.ts",
+      "default": "./dist/tests/map.*"
     }
   },
   "editingConfig": {
@@ -220,7 +232,8 @@
     "./snippets/pie+doughnut-chart.html": {},
     "./snippets/polar-area-chart.html": {},
     "./snippets/radar-chart.html": {},
-    "./snippets/sunscreen-exercise.html": {}
+    "./snippets/sunscreen-exercise.html": {},
+    "./snippets/vega-lite-chart.html": {}
   },
   "customElements": "custom-elements.json"
 }

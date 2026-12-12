@@ -2,7 +2,7 @@
     // Do not modify this file by hand!
     // Re-generate this file by running lit-localize
 
-
+    
     import {str} from '@lit/localize';
 
     /* eslint-disable no-irregular-whitespace */
@@ -36,11 +36,14 @@
 's36f26f6aef018e04': `Полярна площна диаграма`,
 's380ecc0df3cd6a9f': `Файлът не може да бъде прочетен. Уверете се, че е валиден файл на Excel или CSV.`,
 's383e1658e0bde119': `Всички серии`,
+'s3c40a9b99f505ae0': str`Тази спецификация на Vega-Lite не може да бъде изчертана: ${0}`,
+'s427c911bda837560': `Тази спецификация на Vega-Lite е по-голяма от 64 KiB, затова не се изчертава.`,
 's454003c366dd48f0': `Покажи корелацията`,
 's4ac65d66ac4579e9': `Запълнено`,
 's4ccf09d603496eb5': `Минимална скала`,
 's4ce9f3d60360110b': `Максимален мащаб`,
 's573581bd694a2dc1': `Кликнете два пъти върху точките или кликнете върху линията, за да ги изберете първо`,
+'s584e502384c1b0c6': `Текстът не е валиден JSON.`,
 's5b73a90cdea7a562': `Редактиране на координатите`,
 's5be250e35cab2f5c': `Изберете персонализиран цвят`,
 's5e8250fb85d64c23': `Затвори`,
@@ -103,4 +106,17 @@
 'se8aa1cc7653c6ba2': `Донесохте ли свой собствен набор от данни?`,
 'seed653f9fe02893d': `Експоненциална регресия`,
 'sf5dc01a3ccf20c4a': str`Серия ${0}`,
+'s49c9825bcff0fb11': str`This map cannot be drawn: ${0}`,
+'sacbffcc831bc2865': `World map`,
+'s0a2b0b9a27a681c4': str`Map of ${0}`,
+'s6a71b40103725331': str`There is no map of the regions "${0}".`,
+'sb51270e19988f9bd': `Region`,
+'sba1366429f80e1ca': str`Not on the map: ${0}`,
+'s41f7dca46d3f1b4a': `Value`,
+'s3645fd5338d68afd': `Countries of the world`,
+'s374f9d57e3c0790a': `Regions`,
+'s57472465a23b41db': `Values`,
+'s0aff585e930bcbcf': `Add a row for each region`,
+'s1e187919b52639f1': `Map`,
     };
+  

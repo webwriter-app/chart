@@ -13,6 +13,7 @@ import pieSnippet from "../snippets/pie+doughnut-chart.html"
 import polarSnippet from "../snippets/polar-area-chart.html"
 import radarSnippet from "../snippets/radar-chart.html"
 import sunscreenSnippet from "../snippets/sunscreen-exercise.html"
+import vegaLiteSnippet from "../snippets/vega-lite-chart.html"
 import { themedPalette } from "../src/components/theme"
 import { availableRegressions } from "../src/components/charts/chart-registry"
 import { block, mount, saved, unmountAll, wait, waitFor } from "./helpers"
@@ -356,7 +357,7 @@ describe("<webwriter-chart>", function () {
   describe("snippets", function () {
     const snippets: Record<string, string> = {
       "scatterplot-exercise": snippet, "mean-median-exercise": meanSnippet, "bar+line-chart": barSnippet, "pie+doughnut-chart": pieSnippet,
-      "polar-area-chart": polarSnippet, "radar-chart": radarSnippet, "sunscreen-exercise": sunscreenSnippet,
+      "polar-area-chart": polarSnippet, "radar-chart": radarSnippet, "sunscreen-exercise": sunscreenSnippet, "vega-lite-chart": vegaLiteSnippet,
     }
     const plain = (name: string) => name.replace(/_/g, " ").trim()
     /** The names that the `yColumns` filter of a chart tab can list. */

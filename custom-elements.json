@@ -8,7 +8,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area and Radar. Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.\n\nAll content is one child `<script type=\"application/json\" slot=\"data\">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.",
+          "description": "Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area, Radar, Map, which colours countries or the states and provinces of a country by a column, and Vega-Lite, whose spec can draw the table as nearly any chart (stacked, horizontal or combined bars, areas, a second value axis, bubbles, stock charts, histograms, box plots). Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.\n\nAll content is one child `<script type=\"application/json\" slot=\"data\">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.",
           "name": "WebwriterChart",
           "cssProperties": [
             {
@@ -183,7 +183,7 @@
             {
               "kind": "method",
               "name": "configureChart",
-              "description": "Opens the chart settings dialog with the options of the active tab."
+              "description": "Opens the chart settings dialog with the options of the active tab; on a Vega-Lite tab, the editor of its spec; on a Map tab, the choice of its regions."
             },
             {
               "kind": "method",
@@ -233,7 +233,7 @@
                   }
                 }
               ],
-              "description": "Changes the chart type of a tab and resets its options to the defaults of that type."
+              "description": "Changes the chart type of a tab and resets its options to the defaults of that type. A tab that becomes Vega-Lite keeps the spec it had, or gets one that draws the table as grouped bars; a tab that becomes a Map keeps its map settings, or shows the countries."
             },
             {
               "kind": "method",
@@ -291,6 +291,57 @@
                 }
               ],
               "description": "Limits a tab to these column names: the spokes of a radar chart, or the x labels when the tab puts the column names on the x axis (-2). An empty list shows all."
+            },
+            {
+              "kind": "method",
+              "name": "changeVizSpec",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "spec",
+                  "type": {
+                    "text": "Record<string, unknown>"
+                  }
+                }
+              ],
+              "description": "Sets the Vega-Lite spec of a tab (a JSON object, see the data block's `spec`)."
+            },
+            {
+              "kind": "method",
+              "name": "changeVizMap",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "patch",
+                  "type": {
+                    "text": "MapSettings"
+                  }
+                }
+              ],
+              "description": "Changes the map settings of a tab (see the data block's `map`), such as `{\"regions\": \"DE\"}` or `{\"column\": \"Population\"}`; other settings stay."
+            },
+            {
+              "kind": "method",
+              "name": "addMapRegions",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds a row for each region of a Map tab's region set that no row names yet, named in the widget's language and with empty cells; rows that name no region stay. Resolves when the rows are in."
             },
             {
               "kind": "method",
@@ -631,6 +682,8 @@
                           "Doughnut",
                           "Polar Area",
                           "Radar",
+                          "Map",
+                          "Vega-Lite",
                           "Scatter plot"
                         ],
                         "description": "Type of the open tab; the widget sets it."
@@ -663,9 +716,11 @@
                             "Pie",
                             "Doughnut",
                             "Polar Area",
-                            "Radar"
+                            "Radar",
+                            "Map",
+                            "Vega-Lite"
                           ],
-                          "description": "Bar, Line: x labels on the x axis, one bar or line per series. Pie, Doughnut: a segment per x label, a ring per series. Polar Area: a sector per row. Radar: a spoke per column, a shape per row."
+                          "description": "Bar, Line: x labels on the x axis, one bar or line per series. Pie, Doughnut: a segment per x label, a ring per series. Polar Area: a sector per row. Radar: a spoke per column, a shape per row. Map: a region per row, coloured by one column (see map). Vega-Lite: what spec draws. xAxisIndex, yColumns, xCategories, scaleLabel and options apply to neither Map nor Vega-Lite."
                         },
                         "xAxisIndex": {
                           "type": "integer",
@@ -696,6 +751,36 @@
                         "options": {
                           "$ref": "#/properties/chart/properties/options",
                           "description": "This tab's options; default: those of its type."
+                        },
+                        "spec": {
+                          "$ref": "#/$defs/vegaLiteSpec"
+                        },
+                        "map": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "Map: what the map shows. Each row is a region, named by a code or by a name in English, German or the region's own language, such as DE, DEU, Deutschland, Bayern or DE-BY; case, accents and punctuation do not count. Rows that name no region of the map, and later rows that name a region again, are listed under the map and in its table.",
+                          "properties": {
+                            "regions": {
+                              "type": "string",
+                              "pattern": "^(world|[A-Za-z]{2})$",
+                              "default": "world",
+                              "description": "world: the countries of the world, named by ISO 3166-1 alpha-2 or alpha-3 codes or names. An ISO 3166-1 alpha-2 code: the first-level subdivisions of that country, such as the states of US, the Länder of DE and AT or the cantons of CH, named by ISO 3166-2 codes (US-CA, or CA alone) or names. Where the widget has no map of a country's subdivisions, it shows the table."
+                            },
+                            "column": {
+                              "type": "string",
+                              "description": "Name of the column that colours the regions; default: the first. Numbers in the cells of all matched rows give a colour scale; otherwise each distinct text gets a colour of its own."
+                            },
+                            "colors": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                              },
+                              "minItems": 2,
+                              "maxItems": 3,
+                              "description": "Colours of the scale of numbers, from the least to the largest value; with three, the middle colour stands at the middle of the values. Default: from a pale tint to the theme's accent colour."
+                            }
+                          }
                         }
                       }
                     }
@@ -814,6 +899,152 @@
                     "type": "boolean",
                     "deprecated": true,
                     "description": "Ignored; removed with the next change."
+                  }
+                },
+                "$defs": {
+                  "vegaLiteSpec": {
+                    "type": "object",
+                    "description": "Vega-Lite tabs: a Vega-Lite 5 or 6 spec (unit, layer, concat or facet; no $schema needed) that draws the table, as SVG with the spec's description, its title or chart.title as accessible name. \"width\": \"container\" fills the tab and, in print, the page width. A spec without data reads the table dataset. Field names escape . [ ] and \\ with a backslash, such as \"Weg\\\\.Zeit\". Row colors are not applied: give a color scale. Other types ignore spec and keep it, so switching back restores it. Default for a new Vega-Lite tab: grouped bars, a group per column and a bar per row. The tab shows the reason instead of a chart for a spec that does not compile or that the restrictions refuse: over 64 KiB of JSON (UTF-8); url anywhere (data, images); href; usermeta; CSS url() in any string; a cursor other than a keyword; a parameter named cursor; the graticule generator; a sequence generator of more than 10000 values. Inline values, top-level datasets and the sphere generator are allowed. Expressions run in Vega's interpreter and cannot read constructors, prototypes, functions or page objects.",
+                    "examples": [
+                      {
+                        "data": {
+                          "name": "table"
+                        },
+                        "mark": "bar",
+                        "encoding": {
+                          "x": {
+                            "field": "column",
+                            "type": "nominal",
+                            "sort": {
+                              "field": "columnIndex",
+                              "op": "min"
+                            },
+                            "title": null
+                          },
+                          "xOffset": {
+                            "field": "row",
+                            "sort": {
+                              "field": "rowIndex",
+                              "op": "min"
+                            }
+                          },
+                          "y": {
+                            "field": "value",
+                            "type": "quantitative",
+                            "title": null
+                          },
+                          "color": {
+                            "field": "row",
+                            "type": "nominal",
+                            "sort": {
+                              "field": "rowIndex",
+                              "op": "min"
+                            },
+                            "title": null
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "data": {
+                        "description": "The widget's datasets, which follow the table: {\"name\": \"table\"} or {\"name\": \"rows\"}; also inline values. Layers and concatenated views can name their own.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "name"
+                            ],
+                            "properties": {
+                              "name": {
+                                "enum": [
+                                  "table",
+                                  "rows"
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "values"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "sequence"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "sphere"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "tableRecord": {
+                    "type": "object",
+                    "description": "A record of the table dataset: one per cell, row by row.",
+                    "properties": {
+                      "row": {
+                        "type": "string",
+                        "description": "The row's name."
+                      },
+                      "rowIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The row's position, from 0."
+                      },
+                      "column": {
+                        "type": "string",
+                        "description": "The column's label."
+                      },
+                      "columnIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The column's position, from 0."
+                      },
+                      "value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "The cell as a number: a JSON number or text that reads as one, such as \"14.3\"; else null."
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "The cell as text; empty for null."
+                      }
+                    }
+                  },
+                  "rowRecord": {
+                    "type": "object",
+                    "description": "A record of the rows dataset: one per row with a field per column label, a number where the cell reads as one, else its text (null for an empty cell). The fields row and rowIndex win over columns of these names; a column named __proto__ is left out.",
+                    "required": [
+                      "row",
+                      "rowIndex"
+                    ],
+                    "properties": {
+                      "row": {
+                        "type": "string",
+                        "description": "The row's name."
+                      },
+                      "rowIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The row's position, from 0."
+                      }
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "number",
+                        "string",
+                        "null"
+                      ]
+                    }
                   }
                 }
               },

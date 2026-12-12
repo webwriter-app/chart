@@ -359,6 +359,10 @@ export default css`
       height: 100%;
       padding: 0;
     }
+    /* A Vega-Lite chart scales to the page width and takes the height it needs. */
+    .chart-display-wrap.vega-lite {
+      height: auto;
+    }
     .chart-empty-state {
       justify-content: flex-start;
     }

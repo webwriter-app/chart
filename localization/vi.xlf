@@ -3,8 +3,8 @@
 <file target-language="vi" source-language="en" original="lit-localize-inputs" datatype="plaintext">
 <body>
 <trans-unit id="se88220063fb37241">
-  <source>Line <x id="0" equiv-text="${i + 1}" /></source>
-<target>Đường <x id="0" equiv-text="${i + 1}" /></target></trans-unit>
+  <source>Line <x id="0" equiv-text="${index + 1}"/></source>
+<target>Đường <x id="0" equiv-text="${i + 1}"/></target></trans-unit>
 <trans-unit id="sbeab0d8a4ec2b217">
   <source>Preview line</source>
 <target>Đường xem trước</target></trans-unit>
@@ -87,11 +87,11 @@
   <source>Chart Title</source>
 <target>Tiêu đề biểu đồ</target></trans-unit>
 <trans-unit id="sa14c12118a766127">
-  <source>Category <x id="0" equiv-text="${labels.length + 1}" /></source>
-<target>Danh mục <x id="0" equiv-text="${labels.length + 1}" /></target></trans-unit>
+  <source>Category <x id="0" equiv-text="${this.sharedState.chart.datasets.labels.length + 1}"/></source>
+<target>Danh mục <x id="0" equiv-text="${labels.length + 1}"/></target></trans-unit>
 <trans-unit id="sf5dc01a3ccf20c4a">
-  <source>Series <x id="0" equiv-text="${rowIndex}" /></source>
-<target>Chuỗi <x id="0" equiv-text="${rowIndex}" /></target></trans-unit>
+  <source>Series <x id="0" equiv-text="${1}"/></source>
+<target>Chuỗi <x id="0" equiv-text="${rowIndex}"/></target></trans-unit>
 <trans-unit id="s0b786a0e85eb6783">
   <source>Border Radius</source>
 <target>Bán kính viền</target></trans-unit>
@@ -146,15 +146,12 @@
 <trans-unit id="s34250d39671d5c5d">
   <source>Show Mean</source>
 <target>Hiện giá trị trung bình</target></trans-unit>
-<trans-unit id="s20a3aebdf0a9fabf">
-  <source>Lock this option</source>
-<target>Khóa tùy chọn này</target></trans-unit>
 <trans-unit id="s88798c01f6bd95c0">
   <source>My scatter plot</source>
 <target>Biểu đồ phân tán của tôi</target></trans-unit>
 <trans-unit id="s81d60333bb76471d">
-  <source>Chart <x id="0" equiv-text="${1}" /></source>
-<target>Biểu đồ <x id="0" equiv-text="${1}" /></target></trans-unit>
+  <source>Chart <x id="0" equiv-text="${1}"/></source>
+<target>Biểu đồ <x id="0" equiv-text="${1}"/></target></trans-unit>
 <trans-unit id="s31bccdb022de127c">
   <source>Chart settings</source>
 <target>Cài đặt biểu đồ</target></trans-unit>
@@ -273,6 +270,51 @@
 <trans-unit id="s848a7817b9afdc66"><source>Remove all data from the chart?</source><target>Xóa tất cả dữ liệu khỏi biểu đồ?</target></trans-unit>
 <trans-unit id="s9c83e9e54d545adb"><source>The file needs a header row and at least one row with a name and values.</source><target>Tệp cần có một hàng tiêu đề và ít nhất một hàng có tên và giá trị.</target></trans-unit>
 <trans-unit id="s03c44f5a1b0581d4"><source>selected</source><target>đã chọn</target></trans-unit>
+<trans-unit id="s3c40a9b99f505ae0">
+  <source>This Vega-Lite spec cannot be drawn: <x id="0" equiv-text="${reason}"/></source>
+</trans-unit>
+<trans-unit id="s427c911bda837560">
+  <source>This Vega-Lite spec is larger than 64 KiB, so it is not drawn.</source>
+</trans-unit>
+<trans-unit id="s584e502384c1b0c6">
+  <source>The text is not valid JSON.</source>
+</trans-unit>
+<trans-unit id="s3645fd5338d68afd">
+  <source>Countries of the world</source>
+</trans-unit>
+<trans-unit id="s374f9d57e3c0790a">
+  <source>Regions</source>
+</trans-unit>
+<trans-unit id="s57472465a23b41db">
+  <source>Values</source>
+</trans-unit>
+<trans-unit id="s0aff585e930bcbcf">
+  <source>Add a row for each region</source>
+</trans-unit>
+<trans-unit id="s1e187919b52639f1">
+  <source>Map</source>
+</trans-unit>
+<trans-unit id="s49c9825bcff0fb11">
+  <source>This map cannot be drawn: <x id="0" equiv-text="${reason}"/></source>
+</trans-unit>
+<trans-unit id="sacbffcc831bc2865">
+  <source>World map</source>
+</trans-unit>
+<trans-unit id="s0a2b0b9a27a681c4">
+  <source>Map of <x id="0" equiv-text="${countryName(set.id, this.locale)}"/></source>
+</trans-unit>
+<trans-unit id="s6a71b40103725331">
+  <source>There is no map of the regions "<x id="0" equiv-text="${view.regions}"/>".</source>
+</trans-unit>
+<trans-unit id="sb51270e19988f9bd">
+  <source>Region</source>
+</trans-unit>
+<trans-unit id="sba1366429f80e1ca">
+  <source>Not on the map: <x id="0" equiv-text="${listed.join(&quot;, &quot;)}"/></source>
+</trans-unit>
+<trans-unit id="s41f7dca46d3f1b4a">
+  <source>Value</source>
+</trans-unit>
 </body>
 </file>
 </xliff>

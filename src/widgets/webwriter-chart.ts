@@ -45,6 +45,13 @@ import { LineChart } from "../components/charts/line-chart";
 import { PolarChart } from "../components/charts/polar-area-chart";
 import { RadarChart } from "../components/charts/radar-chart";
 import { ScatterChartJs } from "../components/charts/scatter-chart";
+import { VegaLiteChart } from "../components/charts/vega-lite-chart";
+import { VegaLiteEditor } from "../components/charts/vega-lite-editor";
+import { MapChart } from "../components/charts/map-chart";
+import { starterSpec } from "../model/vega-lite";
+import { mapView, matchRows, regionName, WORLD, type MapSettings } from "../model/regions";
+import { loadRegionSet } from "../geodata/index";
+import { getDistributedColor } from "../model/dataset-table";
 import type { ChartState, OptionDefinitions, OptionValues, Visualization } from "../model/models";
 import {
   deriveFixedScatterDatasets,
@@ -60,7 +67,7 @@ declare global {
 }
 
 /**
- * Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area and Radar. Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.
+ * Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area, Radar, Map, which colours countries or the states and provinces of a country by a column, and Vega-Lite, whose spec can draw the table as nearly any chart (stacked, horizontal or combined bars, areas, a second value axis, bubbles, stock charts, histograms, box plots). Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.
  *
  * All content is one child `<script type="application/json" slot="data">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.
  *
@@ -91,6 +98,9 @@ export class WebwriterChart extends LitElementWw {
     "polar-chart": PolarChart,
     "radar-chart": RadarChart,
     "scatter-chart-js": ScatterChartJs,
+    "vega-lite-chart": VegaLiteChart,
+    "vega-lite-editor": VegaLiteEditor,
+    "map-chart": MapChart,
     "sl-tab-group": SlTabGroup,
     "sl-tab": SlTab,
     "sl-alert": SlAlert,
@@ -180,6 +190,8 @@ export class WebwriterChart extends LitElementWw {
   @state() accessor scatterplotTabName = "Scatter plot";
   @state() accessor editingVisualizationId: string | null = null;
   @state() accessor editingVisualizationName = "";
+  /** @internal Whether the spec editor of Vega-Lite tabs is open. */
+  @state() accessor specEditorOpen = false;
 
   /** The whole state: the data block merged over the defaults, with the table of a connected `data-from` source in place of the saved one. Setting it writes the data block (never the linked table). */
   get sharedState(): ChartState {
@@ -314,16 +326,40 @@ export class WebwriterChart extends LitElementWw {
     if (this.mayApplyPlotEdits) this.#scatter()?.applyToData();
   }
 
+  /** @internal Whether rows may be added and deleted: always while editing, for learners with `addRemoveData`. */
+  get mayAddRemoveRows() {
+    return this.#permissions.editing || !!this.sharedState.teacherOptions.addRemoveData;
+  }
+
   /** @internal Whether plot edits may reach the table, which can change values and add or delete rows: always while editing, for learners with `changeData` and `addRemoveData`. */
   get mayApplyPlotEdits() {
     const { changeData, addRemoveData } = this.sharedState.teacherOptions;
     return this.#permissions.editing || (!!changeData && !!addRemoveData);
   }
 
-  /** Opens the chart settings dialog with the options of the active tab. */
+  /** Opens the chart settings dialog with the options of the active tab; on a Vega-Lite tab, the editor of its spec; on a Map tab, the choice of its regions. */
   configureChart() {
+    if (this.#activeViz()?.selectedType === "Map") {
+      this.renderRoot.querySelector(".select-regions")?.shadowRoot?.querySelector<HTMLElement>("sl-select")?.focus();
+      return;
+    }
+    if (this.#activeViz()?.selectedType === "Vega-Lite") {
+      this.specEditorOpen = true;
+      this.updateComplete.then(() => this.renderRoot.querySelector<VegaLiteEditor>("vega-lite-editor")?.focus());
+      return;
+    }
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>("#settings");
     if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  /** @internal Opens or closes the spec editor of Vega-Lite tabs. */
+  toggleSpecEditor() {
+    this.specEditorOpen = !this.specEditorOpen;
+  }
+
+  #activeViz() {
+    const { activeVisualizationId, visualizations } = this.sharedState;
+    return activeVisualizationId === SCATTER_TAB_ID ? undefined : visualizations?.find((v) => v.id === activeVisualizationId);
   }
 
   /** @internal */
@@ -350,7 +386,7 @@ export class WebwriterChart extends LitElementWw {
   private refreshVisibleChart() {
     requestAnimationFrame(() => {
       const el = this.renderRoot.querySelector(
-        "bar-chart, line-chart, pie-chart, doughnut-chart, polar-chart, radar-chart"
+        "bar-chart, line-chart, pie-chart, doughnut-chart, polar-chart, radar-chart, vega-lite-chart, map-chart"
       ) as { refreshChart?: () => void } | null;
       el?.refreshChart?.();
     });
@@ -472,13 +508,16 @@ export class WebwriterChart extends LitElementWw {
     this.requestUpdate();
   }
 
-  /** Changes the chart type of a tab and resets its options to the defaults of that type. */
+  /** Changes the chart type of a tab and resets its options to the defaults of that type. A tab that becomes Vega-Lite keeps the spec it had, or gets one that draws the table as grouped bars; a tab that becomes a Map keeps its map settings, or shows the countries. */
   changeVizType(id: string, newType: ChartType) {
     const optionDefinition = getOptionsDefinition(newType);
     const defaultOptions = this.defaultOptions(optionDefinition);
-    const updated: Visualization[] = (this.sharedState.visualizations ?? []).map(
-      (v) => (v.id === id ? { ...v, selectedType: newType, options: defaultOptions } : v)
-    );
+    const updated: Visualization[] = (this.sharedState.visualizations ?? []).map((v) => {
+      if (v.id !== id) return v;
+      const spec = newType === "Vega-Lite" && !v.spec ? { spec: starterSpec() } : {};
+      const map = newType === "Map" && !v.map ? { map: { regions: WORLD } } : {};
+      return { ...v, selectedType: newType, options: defaultOptions, ...spec, ...map };
+    });
     this.sharedState = {
       ...this.sharedState,
       visualizations: updated,
@@ -512,6 +551,36 @@ export class WebwriterChart extends LitElementWw {
   /** Limits a tab to these column names: the spokes of a radar chart, or the x labels when the tab puts the column names on the x axis (-2). An empty list shows all. */
   changeVizXCategories(id: string, categories: string[]) {
     this.patchViz(id, { xCategories: categories });
+  }
+
+  /** Sets the Vega-Lite spec of a tab (a JSON object, see the data block's `spec`). */
+  changeVizSpec(id: string, spec: Record<string, unknown>) {
+    this.patchViz(id, { spec });
+  }
+
+  /** Changes the map settings of a tab (see the data block's `map`), such as `{"regions": "DE"}` or `{"column": "Population"}`; other settings stay. */
+  changeVizMap(id: string, patch: MapSettings) {
+    const viz = (this.sharedState.visualizations ?? []).find((v) => v.id === id);
+    if (viz) this.patchViz(id, { map: { ...viz.map, ...patch } });
+  }
+
+  /** Adds a row for each region of a Map tab's region set that no row names yet, named in the widget's language and with empty cells; rows that name no region stay. Resolves when the rows are in. */
+  async addMapRegions(id: string) {
+    const viz = (this.sharedState.visualizations ?? []).find((v) => v.id === id);
+    const set = viz && (await loadRegionSet(mapView(viz).regions));
+    if (!set || this.dataLinked) return;
+    const { labels, sets } = this.sharedState.chart.datasets;
+    const named = new Set(matchRows(set, { labels, sets }).rows.flatMap((row) => (row.region ? [row.region[0]] : [])));
+    const drawn = new Set(set.topology.objects.regions.geometries.map((geometry) => String(geometry.id)));
+    const locale = this.localize.getLocale();
+    const names = set.regions.filter((region) => drawn.has(region[0]) && !named.has(region[0])).map((region) => regionName(region, locale)).sort((a, b) => a.localeCompare(b, locale));
+    if (names.length === 0) return;
+    const added = names.map((name, index) => {
+      const color = getDistributedColor(sets.length + index);
+      return { name, color, colors: labels.map(() => color), data: labels.map(() => null as unknown as number) };
+    });
+    this.sharedState = { ...this.sharedState, chart: { ...this.sharedState.chart, datasets: { labels, sets: [...sets, ...added] } } };
+    this.requestUpdate();
   }
 
   /** Sets the unit that a polar area chart appends to its outermost scale tick. */
