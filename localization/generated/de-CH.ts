@@ -2,7 +2,7 @@
     // Do not modify this file by hand!
     // Re-generate this file by running lit-localize
 
-
+    
     import {str} from '@lit/localize';
 
     /* eslint-disable no-irregular-whitespace */
@@ -13,6 +13,8 @@
 's03c44f5a1b0581d4': `ausgewählt`,
 's091d3407b5b2f824': `ODER`,
 's098c7cd9fea6205b': `Ringdiagramm`,
+'s0a2b0b9a27a681c4': str`Karte von ${0}`,
+'s0aff585e930bcbcf': `Für jede Region eine Zeile hinzufügen`,
 's0b786a0e85eb6783': `Rahmenradius`,
 's0bb151c9319a6813': `X-Achse`,
 's0c19987191b8db0b': `Doppelklicken Sie auf genau einen Punkt, um ihn auszuwählen, und bearbeiten Sie dann seine Position`,
@@ -21,6 +23,7 @@
 's194bf0f1cc99bf38': `Visualisierung hinzufügen`,
 's1c5d85ee2e023759': `Diagrammtyp`,
 's1d2850ee299300a5': `Polynomgrad`,
+'s1e187919b52639f1': `Karte`,
 's2093b1bf84864b8f': `Diagrammdaten aus`,
 's217fd408e63c93f4': `Raster anzeigen`,
 's252bcd59b75fd110': `Leere Tabelle erstellen`,
@@ -31,16 +34,24 @@
 's31bccdb022de127c': `Diagrammeinstellungen`,
 's32b873a2dfa6c573': `ausgewählte Punkte`,
 's34250d39671d5c5d': `Mittelwert anzeigen`,
+'s3645fd5338d68afd': `Länder der Welt`,
 's36698f2375b94e75': `Alle Speichen`,
 's36d76c85f8d9a3e6': `Daten löschen`,
 's36f26f6aef018e04': `Polares Flächendiagramm`,
+'s374f9d57e3c0790a': `Regionen`,
 's380ecc0df3cd6a9f': `Die Datei konnte nicht gelesen werden. Prüfe, ob es sich um eine gültige Excel- oder CSV-Datei handelt.`,
 's383e1658e0bde119': `Alle Reihen`,
+'s3c40a9b99f505ae0': str`Diese Vega-Lite-Spezifikation kann nicht gezeichnet werden: ${0}`,
+'s41f7dca46d3f1b4a': `Wert`,
+'s427c911bda837560': `Diese Vega-Lite-Spezifikation ist grösser als 64 KiB und wird daher nicht gezeichnet.`,
 's454003c366dd48f0': `Korrelation anzeigen`,
+'s49c9825bcff0fb11': str`Diese Karte kann nicht gezeichnet werden: ${0}`,
 's4ac65d66ac4579e9': `Gefüllt`,
 's4ccf09d603496eb5': `Skalenminimum`,
 's4ce9f3d60360110b': `Skalenmaximum`,
 's573581bd694a2dc1': `Doppelklicken Sie auf Punkte oder klicken Sie auf eine Linie, um diese zunächst auszuwählen`,
+'s57472465a23b41db': `Werte`,
+'s584e502384c1b0c6': `Der Text ist kein gültiges JSON.`,
 's5b73a90cdea7a562': `Koordinaten bearbeiten`,
 's5be250e35cab2f5c': `Benutzerdefinierte Farbe auswählen`,
 's5e8250fb85d64c23': `Schließen`,
@@ -49,6 +60,7 @@
 's657a38e4ed34ebb5': `Lineare Regression`,
 's66f26fdcbe2101eb': `Diagramm`,
 's6a53d84f80e988bd': `Lokale Regression`,
+'s6a71b40103725331': str`Es gibt keine Karte der Regionen „${0}“.`,
 's6ade9bde0b8065fa': `LOESS-Bandbreite (%)`,
 's731f505729e9f61f': `Linienbreite`,
 's74d2679756765e55': `Keine Daten verfügbar.`,
@@ -77,10 +89,13 @@
 'sa602e3fd3f2d98fd': `Animation`,
 'sa7d4d92678c16d8c': `Polynomiale Regression`,
 'sac8256732f2ee1e5': `Daten`,
+'sacbffcc831bc2865': `Weltkarte`,
+'sb51270e19988f9bd': `Region`,
 'sb59e3f80c11ac8d6': `Datei auswählen`,
 'sb5dca811884aa909': `Logarithmische Regression`,
 'sb8f855b49234b81b': `Anwenden`,
 'sb9f1339b3a61604a': `Ebenen`,
+'sba1366429f80e1ca': str`Nicht auf der Karte: ${0}`,
 'sbeab0d8a4ec2b217': `Vorschaulinie`,
 'sc23e4eb04a4e5d22': `Zuerst Daten hinzufügen`,
 'sc3f59ad27535ed54': `Speichen`,
@@ -104,3 +119,4 @@
 'seed653f9fe02893d': `Exponentielle Regression`,
 'sf5dc01a3ccf20c4a': str`Datenreihe ${0}`,
     };
+  

@@ -57,6 +57,8 @@ export type InternalChartType =
   | "Line"
   | "Polar Area"
   | "Radar"
+  | "Vega-Lite"
+  | "Map"
   | "Scatter plot";
 
 export interface ChartDataSet {
@@ -81,6 +83,10 @@ export interface Visualization {
   xCategories?: string[];
   scaleLabel?: string;
   options?: OptionValues;
+  /** Vega-Lite tabs: the spec that draws the table (schemas/chart.schema.json). Other types ignore it. */
+  spec?: Record<string, unknown>;
+  /** Map tabs: the region set, the column that colours the regions and the colors (schemas/chart.schema.json). Other types ignore it. */
+  map?: { regions?: string; column?: string; colors?: string[] };
 }
 
 export interface ScatterDatasets {

@@ -101,6 +101,12 @@ export default css`
     color: #888;
   }
 
+  .tab-add-button::part(base) {
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    justify-content: center;
+  }
+
   .tab-label-text {
     display: inline-block;
     max-width: 140px;
@@ -358,6 +364,10 @@ export default css`
       position: static;
       height: 100%;
       padding: 0;
+    }
+    /* A Vega-Lite chart scales to the page width and takes the height it needs. */
+    .chart-display-wrap.vega-lite {
+      height: auto;
     }
     .chart-empty-state {
       justify-content: flex-start;

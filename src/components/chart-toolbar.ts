@@ -10,11 +10,17 @@ import IconPercentage80 from "@tabler/icons/outline/percentage-80.svg";
 import IconTarget from "@tabler/icons/outline/target.svg";
 import IconTableShortcut from "@tabler/icons/outline/table-shortcut.svg";
 import IconRegexOff from "@tabler/icons/outline/regex-off.svg";
+import IconBraces from "@tabler/icons/outline/braces.svg";
+import IconWorld from "@tabler/icons/outline/world.svg";
+import IconRowInsertBottom from "@tabler/icons/outline/row-insert-bottom.svg";
 import { availableCharts, availableRegressions } from "./charts/chart-registry";
 import type { ChartType, RegressionType } from "./charts/chart-registry";
 import type { OptionSelect } from "./controls/option-select";
 import type { Visualization } from "../model/models";
 import { COL_LABELS, ROW_LABELS, axisControls, regressionShortfall } from "../model/viz-axes";
+import { mapView, WORLD } from "../model/regions";
+import { SUBDIVISION_SETS } from "../geodata/index";
+import { countryName } from "./charts/map-chart";
 import type { WebwriterChart } from "../widgets/webwriter-chart";
 
 type SelectedValues = (e: Event) => string[];
@@ -164,6 +170,60 @@ function seriesAxisControls(host: WebwriterChart, viz: Visualization | undefined
   `;
 }
 
+/** The region sets a map offers, the countries first, then the countries with subdivisions by their names in the widget's language. */
+function regionSetOptions(host: WebwriterChart): { values: string[]; labels: string[] } {
+  const locale = host.localize.getLocale();
+  const countries = SUBDIVISION_SETS.map((code) => ({ code, name: countryName(code, locale) })).sort((a, b) => a.name.localeCompare(b.name, locale));
+  return { values: [WORLD, ...countries.map((country) => country.code)], labels: [host.msg("Countries of the world"), ...countries.map((country) => country.name)] };
+}
+
+/** The selectors of a map: its region set and the column that colours the regions; and, where rows may be added, the button that adds a row for each region the table lacks. */
+function mapControls(host: WebwriterChart, viz: Visualization, canChangeOptions: boolean) {
+  const view = mapView(viz);
+  const labels = host.sharedState.chart.datasets.labels ?? [];
+  const sets = regionSetOptions(host);
+  return html`
+    <div class="viz-type-divider"></div>
+    <span class="viz-type-label">${host.msg("Regions")}</span>
+    <wwci-select
+      class="select-regions"
+      size="small"
+      title=${host.msg("Regions")}
+      .icon=${IconWorld}
+      .selectOptions=${sets.values}
+      .selectLabels=${sets.labels}
+      .value=${view.regions}
+      ?disabled=${!canChangeOptions}
+      @wwci-change=${(e: CustomEvent) => {
+        e.stopPropagation();
+        host.changeVizMap(viz.id, { regions: e.detail.value });
+      }}
+    ></wwci-select>
+    ${labels.length > 1 ? html`
+      <span class="viz-type-label">${host.msg("Values")}</span>
+      <wwci-select
+        class="select-axis select-map-column"
+        size="small"
+        title=${host.msg("Values")}
+        .icon=${IconTableShortcut}
+        .selectOptions=${labels}
+        .value=${view.column !== undefined && labels.includes(view.column) ? view.column : labels[0]}
+        ?disabled=${!canChangeOptions}
+        @wwci-change=${(e: CustomEvent) => {
+          e.stopPropagation();
+          host.changeVizMap(viz.id, { column: e.detail.value });
+        }}
+      ></wwci-select>
+    ` : ""}
+    ${host.mayAddRemoveRows && !host.dataLinked ? html`
+      <sl-button size="small" class="add-regions" aria-label=${host.msg("Add a row for each region")} @click=${() => host.addMapRegions(viz.id)}>
+        <sl-icon slot="prefix" src=${IconRowInsertBottom}></sl-icon>
+        <span class="btn-label">${host.msg("Add a row for each region")}</span>
+      </sl-button>
+    ` : ""}
+  `;
+}
+
 /** The row under the tabs: chart type and axis selectors of the active visualization. */
 export function renderVizTypeRow(host: WebwriterChart, viz: Visualization | undefined, isScatterTab: boolean, canChangeOptions: boolean) {
   const chartTypeLabels = {
@@ -173,6 +233,9 @@ export function renderVizTypeRow(host: WebwriterChart, viz: Visualization | unde
     Line: host.msg("Line Chart"),
     "Polar Area": host.msg("Polar Area Chart"),
     Radar: host.msg("Radar Chart"),
+    // A product name, the same in every language.
+    "Vega-Lite": "Vega-Lite",
+    Map: host.msg("Map"),
     "Scatter plot": host.msg("Scatter plot"),
   };
   return html`
@@ -195,7 +258,28 @@ export function renderVizTypeRow(host: WebwriterChart, viz: Visualization | unde
         ></wwci-select>
       `}
 
-      ${isScatterTab ? scatterAxisControls(host) : seriesAxisControls(host, viz, canChangeOptions)}
+      ${isScatterTab
+        ? scatterAxisControls(host)
+        : viz?.selectedType === "Vega-Lite"
+          ? ""
+          : viz?.selectedType === "Map"
+            ? mapControls(host, viz, canChangeOptions)
+            : seriesAxisControls(host, viz, canChangeOptions)}
+      ${!isScatterTab && viz?.selectedType === "Vega-Lite" && canChangeOptions ? html`
+        <div class="viz-type-divider"></div>
+        <sl-button
+          size="small"
+          class="spec-editor-toggle"
+          aria-label=${host.msg("Chart settings")}
+          aria-expanded=${host.specEditorOpen ? "true" : "false"}
+          ?outline=${!host.specEditorOpen}
+          variant=${host.specEditorOpen ? "primary" : "default"}
+          @click=${() => host.toggleSpecEditor()}
+        >
+          <sl-icon slot="prefix" src=${IconBraces}></sl-icon>
+          <span class="btn-label">${host.msg("Chart settings")}</span>
+        </sl-button>
+      ` : ""}
     </div>
   `;
 }

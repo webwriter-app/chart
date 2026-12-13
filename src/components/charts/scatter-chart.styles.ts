@@ -75,6 +75,10 @@ export const scatterChartStyles = [htmlLegendStyles, css`
       gap: 7px;
       align-items: center;
     }
+    .btn-col sl-button::part(base) {
+      min-inline-size: 24px;
+      min-block-size: 24px;
+    }
     .line-tooltip {
       position: absolute;
       background: rgba(0, 0, 0, 0.82);

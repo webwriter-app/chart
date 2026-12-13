@@ -2,7 +2,7 @@
     // Do not modify this file by hand!
     // Re-generate this file by running lit-localize
 
-
+    
     import {str} from '@lit/localize';
 
     /* eslint-disable no-irregular-whitespace */
@@ -36,11 +36,14 @@
 's36f26f6aef018e04': `極座標エリアグラフ`,
 's380ecc0df3cd6a9f': `ファイルを読み取れませんでした。有効な Excel ファイルまたは CSV ファイルであることを確認してください。`,
 's383e1658e0bde119': `すべてのシリーズ`,
+'s3c40a9b99f505ae0': str`この Vega-Lite 仕様は描画できません: ${0}`,
+'s427c911bda837560': `この Vega-Lite 仕様は 64 KiB を超えているため、描画されません。`,
 's454003c366dd48f0': `相関を表示`,
 's4ac65d66ac4579e9': `埋まった`,
 's4ccf09d603496eb5': `最小目盛`,
 's4ce9f3d60360110b': `最大スケール`,
 's573581bd694a2dc1': `まず、点をダブルクリックするか、線をクリックして選択します`,
+'s584e502384c1b0c6': `テキストが有効な JSON ではありません。`,
 's5b73a90cdea7a562': `座標を編集する`,
 's5be250e35cab2f5c': `カスタム色を選択`,
 's5e8250fb85d64c23': `閉じる`,
@@ -103,4 +106,17 @@
 'se8aa1cc7653c6ba2': `ご自身のデータセットをお持ちですか？`,
 'seed653f9fe02893d': `指数回帰`,
 'sf5dc01a3ccf20c4a': str`系列 ${0}`,
+'s49c9825bcff0fb11': str`This map cannot be drawn: ${0}`,
+'sacbffcc831bc2865': `World map`,
+'s0a2b0b9a27a681c4': str`Map of ${0}`,
+'s6a71b40103725331': str`There is no map of the regions "${0}".`,
+'sb51270e19988f9bd': `Region`,
+'sba1366429f80e1ca': str`Not on the map: ${0}`,
+'s41f7dca46d3f1b4a': `Value`,
+'s3645fd5338d68afd': `Countries of the world`,
+'s374f9d57e3c0790a': `Regions`,
+'s57472465a23b41db': `Values`,
+'s0aff585e930bcbcf': `Add a row for each region`,
+'s1e187919b52639f1': `Map`,
     };
+  

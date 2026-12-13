@@ -81,6 +81,10 @@ const USER_CHARTS: ChartConfig[] = [
   { name: "Line",       tagName: "line-chart",   optionDefinition: LINE_OPTIONS },
   { name: "Polar Area", tagName: "polar-chart",  optionDefinition: POLAR_OPTIONS },
   { name: "Radar",      tagName: "radar-chart",  optionDefinition: RADAR_OPTIONS },
+  // Drawn from its spec (vega-lite-chart.ts), not by getChart; it has no options of its own.
+  { name: "Vega-Lite",  tagName: "vega-lite-chart", optionDefinition: {} },
+  // Drawn from its map settings (map-chart.ts), not by getChart; it has no options of its own.
+  { name: "Map",        tagName: "map-chart",    optionDefinition: {} },
 ];
 
 const SCATTERPLOT_CONFIG: ChartConfig = {
@@ -133,7 +137,7 @@ export function getChart(
   xCategories: string[] = [],
   scaleLabel: string = ""
 ) {
-  const config = USER_CHARTS.find((c) => c.name === normalizeChartType(String(chartType)));
+  const config = USER_CHARTS.find((c) => c.name === normalizeChartType(String(chartType)) && c.name !== "Vega-Lite" && c.name !== "Map");
   if (!config) return html`<div>Chart not found!</div>`;
   const chartName = unsafeStatic(config.tagName);
 

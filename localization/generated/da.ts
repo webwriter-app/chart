@@ -2,7 +2,7 @@
     // Do not modify this file by hand!
     // Re-generate this file by running lit-localize
 
-
+    
     import {str} from '@lit/localize';
 
     /* eslint-disable no-irregular-whitespace */
@@ -36,11 +36,14 @@
 's36f26f6aef018e04': `Polært områdediagram`,
 's380ecc0df3cd6a9f': `Filen kunne ikke læses. Kontrollér, at det er en gyldig Excel- eller CSV-fil.`,
 's383e1658e0bde119': `Alle serier`,
+'s3c40a9b99f505ae0': str`Denne Vega-Lite-specifikation kan ikke tegnes: ${0}`,
+'s427c911bda837560': `Denne Vega-Lite-specifikation er større end 64 KiB, så den tegnes ikke.`,
 's454003c366dd48f0': `Vis sammenhæng`,
 's4ac65d66ac4579e9': `Udfyldt`,
 's4ccf09d603496eb5': `Skala Min`,
 's4ce9f3d60360110b': `Maks. skala`,
 's573581bd694a2dc1': `Dobbeltklik på punkter eller klik på en linje for først at markere dem`,
+'s584e502384c1b0c6': `Teksten er ikke gyldig JSON.`,
 's5b73a90cdea7a562': `Rediger koordinater`,
 's5be250e35cab2f5c': `Vælg en brugerdefineret farve`,
 's5e8250fb85d64c23': `Luk`,
@@ -103,4 +106,17 @@
 'se8aa1cc7653c6ba2': `Har du medbragt dit eget datasæt?`,
 'seed653f9fe02893d': `Eksponentiel regression`,
 'sf5dc01a3ccf20c4a': str`Serie ${0}`,
+'s49c9825bcff0fb11': str`This map cannot be drawn: ${0}`,
+'sacbffcc831bc2865': `World map`,
+'s0a2b0b9a27a681c4': str`Map of ${0}`,
+'s6a71b40103725331': str`There is no map of the regions "${0}".`,
+'sb51270e19988f9bd': `Region`,
+'sba1366429f80e1ca': str`Not on the map: ${0}`,
+'s41f7dca46d3f1b4a': `Value`,
+'s3645fd5338d68afd': `Countries of the world`,
+'s374f9d57e3c0790a': `Regions`,
+'s57472465a23b41db': `Values`,
+'s0aff585e930bcbcf': `Add a row for each region`,
+'s1e187919b52639f1': `Map`,
     };
+  
