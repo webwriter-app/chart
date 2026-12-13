@@ -101,6 +101,12 @@ export default css`
     color: #888;
   }
 
+  .tab-add-button::part(base) {
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    justify-content: center;
+  }
+
   .tab-label-text {
     display: inline-block;
     max-width: 140px;
