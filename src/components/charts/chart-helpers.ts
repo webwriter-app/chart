@@ -147,11 +147,18 @@ export class ChartHelper {
     this.chartType = type;
   }
 
-  /** Gives the chart text the color and font of the document theme; without a theme it keeps the Chart.js defaults. */
+  #lifetime = new AbortController();
+
+  destroy() {
+    this.#lifetime.abort();
+    this.chart.destroy();
+  }
+
+  /** Chart.js draws on canvas, so it needs the document's current text styles explicitly. */
   public applyTheme(host: Element) {
     const { color, family } = themedText(host);
     if (color) this.chart.options.color = color;
-    if (family) this.chart.options.font = { ...this.chart.options.font, family };
+    this.chart.options.font = { ...this.chart.options.font, family: family ?? Chart.defaults.font.family };
   }
 
   public setTitle(_title: string) {
@@ -322,7 +329,7 @@ export class ChartHelper {
           chart.update("none");
         }
       },
-      { passive: true }
+      { passive: true, signal: this.#lifetime.signal }
     );
   }
 

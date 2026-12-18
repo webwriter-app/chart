@@ -1,3 +1,4 @@
+import { themedText } from "../theme";
 import { html, PropertyValues } from "lit";
 import { str } from "@lit/localize";
 import { property, state } from "lit/decorators.js";
@@ -47,6 +48,8 @@ declare global {
 
 
 export class ScatterChartJs extends GenericChart<Record<string, never>> {
+  static override shadowRootOptions = { ...super.shadowRootOptions, delegatesFocus: true };
+
   /** Column index for the X axis — avoids all string-matching issues. */
   @property({ type: Number })
   accessor xAxisIndex: number = 0;
@@ -163,10 +166,18 @@ private _createChart() {
     });
 
     this._applyFixedPointBounds();
-    this._chart.update("none");
+    this.themeChanged();
     this.ptr.attach(this._chart.canvas);
   }
 
+
+  protected override themeChanged() {
+    if (!this._chart) return;
+    const { color, family } = themedText(this);
+    if (color) this._chart.options.color = color;
+    this._chart.options.font = { ...this._chart.options.font, family: family ?? getComputedStyle(this).fontFamily };
+    this._chart.update("none");
+  }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -174,20 +185,19 @@ private _createChart() {
     this.ptr.connect(this._connection.signal);
   }
 
-  override firstUpdated() {
+  protected override createChart() {
     // Restore lines persisted across page reloads via sharedState
     const saved = this.sharedState?.scatterLines;
     if (Array.isArray(saved) && saved.length > 0) this._lines = saved;
 
-    this.tabIndex = -1;
-
-    // The canvas lives inside a sl-tab-panel that starts hidden (display:none).
+    // The chart panel can be hidden when the widget connects.
     // Chart.js silently aborts rendering when the canvas has 0px dimensions.
     // Use a ResizeObserver to defer chart creation until the canvas is actually
     // visible, and to resize the chart whenever the container changes size.
     const canvas = this.shadowRoot?.getElementById("chart-canvas") as HTMLCanvasElement | null;
     if (canvas) {
       this._resizeObserver = new ResizeObserver((entries) => {
+        if (!this.isConnected) return;
         for (const entry of entries) {
           const { width, height } = entry.contentRect;
           if (width > 0 && height > 0) {

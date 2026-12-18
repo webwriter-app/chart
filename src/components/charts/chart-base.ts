@@ -158,8 +158,34 @@ export class GenericChart<
     return {};
   }
 
+  #connection?: AbortController;
+
+  protected createChart() {}
+
+  protected themeChanged() {
+    this.chartHelper?.applyTheme(this);
+    // Each chart also derives its series colors in updated().
+    this.requestUpdate();
+  }
+
+  protected firstUpdated() {
+    if (this.isConnected) this.createChart();
+  }
+
+  disconnectedCallback() {
+    this.#connection?.abort();
+    this.chartHelper?.destroy();
+    this.chartHelper = undefined;
+    super.disconnectedCallback();
+  }
+
   connectedCallback() {
     super.connectedCallback();
+    this.#connection = new AbortController();
+    this.ownerDocument.addEventListener("ww-themechange", () => this.themeChanged(), {
+      signal: this.#connection.signal,
+    });
+    if (this.hasUpdated) this.createChart();
     if (!this.sharedState?.chart) return;
     const optDef = this.getOptionDefinition();
     if (Object.keys(optDef).length === 0) return;

@@ -96,7 +96,7 @@ export class RadarChart extends GenericChart<typeof RADAR_OPTIONS> {
     return { radarLabels, datasets };
   }
 
-  firstUpdated() {
+  protected override createChart() {
     const { radarLabels, datasets } = this.buildChartData();
     const ctx = getContext(this);
     const chart = new Chart(ctx, {

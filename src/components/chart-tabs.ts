@@ -1,4 +1,6 @@
-import { html } from "lit";
+import { html, nothing } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import IconX from "@tabler/icons/outline/x.svg";
 import IconPlus from "@tabler/icons/outline/plus.svg";
 import type { WebwriterChart } from "../widgets/webwriter-chart";
 
@@ -17,17 +19,10 @@ export function startRename(host: WebwriterChart, e: Event, id: string) {
   if (!currentName) return;
   host.editingVisualizationId = id;
   host.editingVisualizationName = currentName;
-  requestAnimationFrame(() => {
-    const label = host.renderRoot.querySelector<HTMLElement>(`.tab-label-editing[data-tab-id="${id}"]`);
-    label?.focus();
-    const selection = window.getSelection();
-    if (label && selection) {
-      const range = document.createRange();
-      range.selectNodeContents(label);
-      range.collapse(false);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
+  host.updateComplete.then(() => {
+    const input = host.renderRoot.querySelector<HTMLInputElement>(".tab-label-editing");
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
   });
 }
 
@@ -56,86 +51,82 @@ export function commitRename(host: WebwriterChart, nameOverride?: string) {
   host.requestUpdate();
 }
 
-/** The label of a tab: its text, or an editable span while the tab is renamed. */
-function tabLabel(host: WebwriterChart, id: string, text: string) {
-  if (host.editingVisualizationId !== id) return html`<span class="tab-label-text">${text}</span>`;
-  return html`<span
-    class="tab-label-text tab-label-editing"
-    data-tab-id=${id}
-    contenteditable="true"
-    @mousedown=${(e: MouseEvent) => e.stopPropagation()}
-    @click=${(e: MouseEvent) => e.stopPropagation()}
-    @dblclick=${(e: MouseEvent) => e.stopPropagation()}
-    @keydown=${host.handleInlineTabRenameKeydown}
-    @blur=${(e: FocusEvent) => host.commitInlineTabRename((e.currentTarget as HTMLElement).textContent ?? "")}
-  >${host.editingVisualizationName}</span>`;
-}
-
-/** Tab group with the data tab, the fixed scatter plot tab, one tab per visualization and the button that adds one. */
-export function renderChartTabs(host: WebwriterChart, isScatterTab: boolean) {
+/** A chart change saves the selected visualization. Use explicit activation when navigating by keyboard. */
+export function renderChartTabs(host: WebwriterChart, isScatterTab: boolean, dataVisible: boolean, allowData: boolean) {
   const state = host.sharedState;
-  const vizs = state.visualizations ?? [];
-  const renameHandlers = (id: string) => ({
-    dblclick: (e: MouseEvent) => host.startInlineTabRename(e, id),
-    keydown: (e: KeyboardEvent) => {
-      if (e.key === "F2" && host.editingVisualizationId !== id) {
-        e.preventDefault();
-        host.startInlineTabRename(e, id);
-      }
-      host.handleTabKeydownWhileEditing(e, id);
-    },
+  const tabs = [
+    ...(allowData ? [{ id: DATA_TAB_ID, text: host.dataTabName === "Data" ? host.msg("Data") : host.dataTabName, closable: false }] : []),
+    { id: SCATTER_TAB_ID, text: host.scatterplotTabName === "Scatter plot" ? host.msg("Scatter plot") : host.scatterplotTabName, closable: false },
+    ...(state.visualizations ?? []).map((viz, index) => ({
+      id: viz.id, text: viz.name.replace(/^Chart\b/, host.msg("Chart")), closable: index > 0,
+    })),
+  ];
+  const active = dataVisible ? DATA_TAB_ID : isScatterTab ? SCATTER_TAB_ID : (state.activeVisualizationId ?? state.visualizations?.[0]?.id ?? SCATTER_TAB_ID);
+  const editing = tabs.findIndex(tab => tab.id === host.editingVisualizationId);
+  const focusSelected = () => host.updateComplete.then(() => {
+    host.renderRoot.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   });
-  const dataTab = renameHandlers(DATA_TAB_ID);
-  const scatterTab = renameHandlers(SCATTER_TAB_ID);
+  const close = (id: string) => {
+    host.removeVisualization(id);
+    focusSelected();
+  };
+  const handleKey = (event: KeyboardEvent, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const tab = tabs[index];
+    if (event.key === "F2") {
+      event.preventDefault();
+      host.startInlineTabRename(event, tab.id);
+    } else if (event.key === "Delete" && tab.closable) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(tab.id);
+    } else if (!("focusGroup" in HTMLElement.prototype)) {
+      const current = event.currentTarget as HTMLButtonElement;
+      const forward = current.matches(":dir(rtl)") ? -1 : 1;
+      const keys: Record<string, number> = {
+        Home: 0, End: tabs.length - 1, ArrowLeft: index - forward, ArrowRight: index + forward,
+      };
+      if (!Object.hasOwn(keys, event.key)) return;
+      event.preventDefault();
+      const next = (keys[event.key] + tabs.length) % tabs.length;
+      current.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+    }
+  };
 
   return html`
-    <sl-tab-group @sl-tab-show=${host.handleTabShow} @sl-close=${host.handleTabClose}>
-      <sl-tab
-        slot="nav"
-        panel=${DATA_TAB_ID}
-        ?active=${host.showData}
-        @dblclick=${dataTab.dblclick}
-        @keydown=${dataTab.keydown}
-      >
-        ${tabLabel(host, DATA_TAB_ID, host.dataTabName === "Data" ? host.msg("Data") : host.dataTabName)}
-      </sl-tab>
-
-      <sl-tab
-        slot="nav"
-        panel=${SCATTER_TAB_ID}
-        ?active=${host.showChart && isScatterTab}
-        @dblclick=${scatterTab.dblclick}
-        @keydown=${scatterTab.keydown}
-      >
-        ${tabLabel(host, SCATTER_TAB_ID, host.scatterplotTabName === "Scatter plot" ? host.msg("Scatter plot") : host.scatterplotTabName)}
-      </sl-tab>
-
-      ${vizs.map((viz, index) => {
-        const handlers = renameHandlers(viz.id);
-        return html`
-          <sl-tab
-            slot="nav"
-            panel=${viz.id}
-            ?active=${host.showChart && state.activeVisualizationId === viz.id}
-            ?closable=${index > 0}
-            @dblclick=${handlers.dblclick}
-            @keydown=${handlers.keydown}
-          >
-            ${tabLabel(host, viz.id, viz.name.replace(/^Chart\b/, host.msg("Chart")))}
-          </sl-tab>
-        `;
-      })}
-
-      <div slot="nav" class="tab-add-action">
-        <sl-tooltip content=${host.msg("Add visualization")}>
-          <sl-icon-button
-            src=${IconPlus}
-            label=${host.msg("Add visualization")}
-            @click=${host.addVisualization}
-            class="tab-add-button"
-          ></sl-icon-button>
-        </sl-tooltip>
+    <div class="chart-tabs">
+      <div class="tab-scroll" style="grid-template-columns: repeat(${tabs.length}, max-content)">
+        <div role="tablist" focusgroup="tablist nomemory wrap" aria-label=${host.msg("Chart")}>
+          ${repeat(tabs, tab => tab.id, (tab, index) => html`
+            <button type="button" id="chart-tab-${tab.id}" role="tab" class=${tab.closable ? "can-close" : ""}
+              aria-selected=${String(tab.id === active)} ?focusgroupstart=${tab.id === active}
+              tabindex=${"focusGroup" in HTMLElement.prototype ? nothing : tab.id === active ? 0 : -1}
+              @click=${() => { if (tab.id !== active) host.showPanel(tab.id); }}
+              @dblclick=${(event: MouseEvent) => host.startInlineTabRename(event, tab.id)}
+              @keydown=${(event: KeyboardEvent) => handleKey(event, index)}>
+              <span class="tab-label-text">${tab.text}</span>
+            </button>
+          `)}
+        </div>
+        ${tabs.map((tab, index) => tab.closable ? html`
+          <sl-icon-button class="tab-close" style="grid-column: ${index + 1}"
+            src=${IconX} label="${host.msg("Close")} ${tab.text}"
+            @click=${() => close(tab.id)}></sl-icon-button>
+        ` : nothing)}
+        ${editing < 0 ? nothing : html`
+          <input type="text" class="tab-label-editing" style="grid-column: ${editing + 1}"
+            aria-label=${tabs[editing].text} .value=${host.editingVisualizationName}
+            @keydown=${(event: KeyboardEvent) => {
+              host.handleInlineTabRenameKeydown(event);
+              if (!host.editingVisualizationId) focusSelected();
+            }}
+            @blur=${(event: FocusEvent) => host.commitInlineTabRename((event.currentTarget as HTMLInputElement).value)} />
+        `}
       </div>
-    </sl-tab-group>
+      <sl-tooltip content=${host.msg("Add visualization")}>
+        <sl-icon-button src=${IconPlus} label=${host.msg("Add visualization")} class="tab-add-button"
+          @click=${() => { host.addVisualization(); focusSelected(); }}></sl-icon-button>
+      </sl-tooltip>
+    </div>
   `;
 }

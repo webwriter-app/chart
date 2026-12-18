@@ -20,7 +20,7 @@ export abstract class CircularChart extends GenericChart<typeof CIRCULAR_OPTIONS
     return CIRCULAR_OPTIONS;
   }
 
-  firstUpdated() {
+  protected override createChart() {
     const { xLabels } = this.transformByXAxis();
     const ctx = getContext(this);
     const chart = new Chart(ctx, {

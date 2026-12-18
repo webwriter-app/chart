@@ -1,5 +1,6 @@
-import { str } from "@lit/localize";
-import { parseSpreadsheet } from "../model/dataset-table";
+import { str, type MsgFn } from "@lit/localize";
+import { checkFileSize } from "@webwriter/widget/messages/shared";
+import { parseSpreadsheet, fitsChart } from "../model/dataset-table";
 import {
   csvToTable, datasetsToTable, tableToCsv, tableToData,
   type DataTable, type ImportedData,
@@ -64,38 +65,40 @@ export function loadTable(this: WebwriterChart, fragment: DocumentFragment): boo
   return true;
 }
 
-export function defaultNames(host: WebwriterChart) {
+export function defaultNames(host: {msg: MsgFn}) {
   return {
     category: (index: number) => host.msg(str`Category ${index}`),
     series: (index: number) => host.msg(str`Series ${index}`),
   };
 }
 
-function checked(host: WebwriterChart, table: DataTable): ImportedData {
-  const data = tableToData(table, defaultNames(host));
-  if (!data) throw new Error(host.msg("The file needs a header row and at least one row with a name and values."));
-  return data;
-}
-
-/** Reads a CSV file and returns the function that applies it. The first row holds the title and the categories. */
-export async function importCsv(this: WebwriterChart, file: File) {
-  const host = this;
-  const data = checked(host, csvToTable(await file.text()));
-  return () => applyData(host, data);
-}
-
-/** Reads the first sheet of a spreadsheet file and returns the function that applies it. */
-export async function importXlsx(this: WebwriterChart, file: File) {
-  const host = this;
-  let parsed;
-  try {
-    parsed = await parseSpreadsheet(await file.arrayBuffer(), defaultNames(host));
-  } catch {
-    throw new Error(host.msg("Could not parse the file. Please ensure it is a valid Excel or CSV file."));
+/** Keep picker, drop and drawer imports subject to the same validation before applying any edit. */
+export async function readChartFile(host: Element, file: File, csv: boolean, msg: MsgFn): Promise<ImportedData> {
+  const names = defaultNames({msg});
+  await checkFileSize(host, file, csv ? 1 : 8);
+  const unreadable = () => msg("Could not parse the file. Please ensure it is a valid Excel or CSV file.");
+  const noData = () => msg("The file needs a header row and at least one row with a name and values.");
+  if (csv) {
+    const table = csvToTable(await file.text());
+    if (!fitsChart(table.rows.length, table.columns.length - 1)) throw new Error(unreadable());
+    const data = tableToData(table, names);
+    if (!data) throw new Error(noData());
+    return data;
   }
-  if (!parsed.labels.length || !parsed.sets.length) throw new Error(host.msg("The file needs a header row and at least one row with a name and values."));
-  const data = { title: parsed.parsedTitle ?? "", labels: parsed.labels, sets: parsed.sets as unknown as ImportedData["sets"] };
-  return () => applyData(host, data);
+  const parsed = await parseSpreadsheet(await file.arrayBuffer(), names).catch(() => null);
+  if (!parsed) throw new Error(unreadable());
+  if (!parsed.labels.length || !parsed.sets.length) throw new Error(noData());
+  return { title: parsed.parsedTitle ?? "", labels: parsed.labels, sets: parsed.sets as unknown as ImportedData["sets"] };
+}
+
+export async function importCsv(this: WebwriterChart, file: File) {
+  const data = await readChartFile(this, file, true, this.msg);
+  return () => applyData(this, data);
+}
+
+export async function importXlsx(this: WebwriterChart, file: File) {
+  const data = await readChartFile(this, file, false, this.msg);
+  return () => applyData(this, data);
 }
 
 function fileName(title: string, extension: string) {

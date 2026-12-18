@@ -298,16 +298,7 @@
       "sw": "Chati",
       "ha": "Jadawalai",
       "af": "Grafieke"
-    },
-    "importFormats": [
-      ".csv",
-      "text/csv",
-      ".xlsx"
-    ],
-    "exportFormats": [
-      "text/csv",
-      "image/png"
-    ]
+    }
   },
   "./snippets/scatterplot-exercise.html": {
     "label": {

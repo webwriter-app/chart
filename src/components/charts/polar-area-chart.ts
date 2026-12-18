@@ -58,7 +58,7 @@ export class PolarChart extends GenericChart<typeof POLAR_OPTIONS> {
     return { sectorLabels, sectorData };
   }
 
-  firstUpdated() {
+  protected override createChart() {
     const { sectorLabels, sectorData } = this.buildPolarData();
     const ctx = getContext(this);
     const chart = new Chart(ctx, {

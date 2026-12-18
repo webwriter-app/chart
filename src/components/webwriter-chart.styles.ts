@@ -4,21 +4,13 @@ export default css`
   :host {
     display: block;
     box-sizing: border-box;
-    min-width: 300px;
+    min-width: min(300px, 100%);
     max-width: 2100px;
     min-height: 20rem;
     container-type: inline-size;
     color: var(--ww-text-color, inherit);
     font-family: var(--ww-font-family, inherit);
     --sl-font-sans: var(--ww-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol');
-  }
-
-  /* The widget host is programmatically focused (keyboard handling) —
-     suppress the browser focus outline (showed up as an orange frame). */
-  :host,
-  :host(:focus),
-  :host(:focus-visible) {
-    outline: none;
   }
 
   div {
@@ -35,23 +27,6 @@ export default css`
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-
-  sl-tab-group {
-    --indicator-color: var(--ww-theme-accent-1, var(--sl-color-primary-600));
-  }
-
-  sl-tab::part(close-button) {
-    min-width: 24px;
-    min-height: 24px;
-  }
-
-  :host(.ww-printable) #main {
-    height: auto;
-  }
-  :host(.ww-printable) #settings,
-  :host(.ww-printable) sl-tab-group {
-    display: none;
   }
 
   #main > * {
@@ -90,44 +65,100 @@ export default css`
     display: contents;
   }
 
-  .tab-add-action {
+  .chart-tabs {
+    --indicator-color: var(--ww-theme-accent-1, var(--sl-color-primary-700, #0369a1));
     display: flex;
     align-items: center;
-    padding-left: 0.5rem;
+    gap: .5rem;
+    border-block-end: 1px solid var(--sl-color-neutral-200);
+  }
+
+  /* Keep the close buttons next to their tabs without nesting interactive controls. */
+  .tab-scroll {
+    display: grid;
+    overflow-x: auto;
+    min-inline-size: 0;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+
+  [role="tablist"] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: subgrid;
+  }
+
+  [role="tab"] {
+    position: relative;
+    border: 0;
+    padding: .75rem 1rem;
+    background: transparent;
+    color: var(--sl-color-neutral-700);
+    font: 500 .875rem var(--sl-font-sans);
+    cursor: pointer;
+  }
+
+  [role="tab"].can-close {
+    padding-inline-end: 2rem;
+  }
+
+  [role="tab"]:hover,
+  [role="tab"][aria-selected="true"] {
+    color: var(--sl-color-primary-700, #0369a1);
+  }
+
+  [role="tab"][aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    border-block-end: 2px solid var(--indicator-color);
+  }
+
+  [role="tab"]:focus-visible,
+  .tab-label-editing:focus {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .tab-close {
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+    margin-inline-end: 4px;
+    z-index: 1;
   }
 
   .tab-add-button {
     font-size: 1.25rem;
-    color: #888;
   }
 
-  .tab-add-button::part(base) {
+  .tab-add-button::part(base),
+  .tab-close::part(base) {
     min-inline-size: 24px;
     min-block-size: 24px;
     justify-content: center;
+    align-items: center;
+    color: var(--sl-color-neutral-600);
   }
 
   .tab-label-text {
-    display: inline-block;
-    max-width: 140px;
+    display: block;
+    max-inline-size: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
-    vertical-align: middle;
     white-space: nowrap;
   }
 
   .tab-label-editing {
-    display: inline-block;
-    max-width: 180px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    outline: none;
-    border: none;
-    box-shadow: none;
-    cursor: text;
-    -webkit-user-select: text;
-    user-select: text;
+    grid-row: 1;
+    min-inline-size: 0;
+    inline-size: 100%;
+    box-sizing: border-box;
+    align-self: stretch;
+    font: inherit;
+    z-index: 2;
   }
 
   .panel-shell {
@@ -136,7 +167,7 @@ export default css`
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: #fff;
+    background: var(--ww-surface, var(--sl-color-neutral-0, Canvas));
   }
 
   .viz-type-row {
@@ -144,8 +175,8 @@ export default css`
     align-items: center;
     gap: 8px;
     padding: 6px 10px;
-    background: #fff;
-    border-bottom: 1px solid #eee;
+    background: var(--ww-surface, var(--sl-color-neutral-0, Canvas));
+    border-bottom: 1px solid var(--sl-color-neutral-200, #eee);
     flex-shrink: 0;
     flex-wrap: wrap;
   }
@@ -163,8 +194,16 @@ export default css`
 
   .viz-type-label {
     font-size: 0.8em;
-    color: #666;
+    color: var(--sl-color-neutral-700, CanvasText);
     font-weight: 400;
+  }
+
+  .select-regression::part(form-control-label) {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
   }
 
   .analysis-row .select-regression {
@@ -188,7 +227,7 @@ export default css`
     margin: 0;
     padding: 6px 10px;
     font-size: 0.8125rem;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--sl-color-neutral-200, #eee);
   }
 
   .data-actions-row {
@@ -196,15 +235,15 @@ export default css`
     justify-content: flex-end;
     align-items: center;
     padding: 6px 10px;
-    background: #fff;
-    border-bottom: 1px solid #eee;
+    background: var(--ww-surface, var(--sl-color-neutral-0, Canvas));
+    border-bottom: 1px solid var(--sl-color-neutral-200, #eee);
     flex-shrink: 0;
   }
 
   .viz-type-divider {
     width: 1px;
     height: 24px;
-    background: #ddd;
+    background: var(--sl-color-neutral-300, #ddd);
     margin: 0 8px;
   }
 
@@ -212,7 +251,7 @@ export default css`
     flex: 1;
     min-height: 0;
     overflow: auto;
-    background: #fff;
+    background: var(--ww-surface, var(--sl-color-neutral-0, Canvas));
     padding: 10px;
     box-sizing: border-box;
   }
@@ -275,8 +314,14 @@ export default css`
       display: none; /* Labels ausblenden, um Platz zu sparen */
     }
 
+    /* The slotted text also names the native button inside Shoelace. */
     .btn-label {
-      display: none;
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     
     .chart-host-wrap {
@@ -322,7 +367,7 @@ export default css`
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #666;
+    color: var(--sl-color-neutral-700, CanvasText);
     font-size: 0.95rem;
     text-align: center;
     padding: 1rem;
@@ -340,7 +385,7 @@ export default css`
       outline: none;
       overflow: visible;
     }
-    sl-tab-group,
+    .chart-tabs,
     #settings,
     #data-panel,
     .viz-type-row,

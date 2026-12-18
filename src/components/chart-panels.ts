@@ -1,4 +1,4 @@
-import { html } from "lit";
+import { html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import IconTrash from "@tabler/icons/outline/trash.svg";
 import { getChart } from "./charts/chart-registry";
@@ -10,7 +10,7 @@ import type { WebwriterChart } from "../widgets/webwriter-chart";
 /** The data table panel with its clear button. */
 export function renderDataPanel(host: WebwriterChart, visible: boolean, canAddRemoveData: boolean, hasChartData: boolean) {
   return html`
-    <div id="data-panel" class="panel-shell ${visible ? '' : 'hidden'}">
+    <div id="data-panel" role="tabpanel" aria-labelledby=${visible ? "chart-tab-data" : nothing} ?hidden=${!visible} class="panel-shell ${visible ? '' : 'hidden'}">
       ${host.dataLinked
         ? html`<p class="data-linked" role="status">${host.msg("The data comes from a connected widget. Changes to the table are not kept while it is connected.")}</p>`
         : ""}
@@ -45,6 +45,7 @@ function renderVegaLite(host: WebwriterChart, viz: Visualization) {
   return keyed(viz.id, html`
     <div class="chart-host-wrap">
       <vega-lite-chart
+        tabindex="0"
         .spec=${viz.spec}
         .datasets=${state.chart.datasets}
         label=${state.chart.title}
@@ -134,7 +135,8 @@ export function renderChartPanel(
   hasChartData: boolean,
 ) {
   return html`
-    <div id="chart-panel" class="panel-shell ${visible ? '' : 'hidden'}">
+    <div id="chart-panel" role="tabpanel" aria-labelledby=${visible ? `chart-tab-${host.sharedState.activeVisualizationId ?? viz?.id ?? "viz-scatterplot-fixed"}` : nothing}
+      ?hidden=${!visible} tabindex=${visible && !hasChartData ? 0 : nothing} class="panel-shell ${visible ? '' : 'hidden'}">
       ${hasChartData
         ? html`
             ${renderVizTypeRow(host, viz, isScatterTab, canChangeOptions)}

@@ -128,10 +128,6 @@ export default css`
     z-index: 30;
   }
 
-  .row-label-cell.active-popover-cell {
-    z-index: 50; 
-  }
-
   /* ── Direct Input Styling ────────── */
   .cell-input {
     width: 100%;
@@ -223,9 +219,17 @@ export default css`
     padding-left: 4px; 
   }
 
+  .delete-btn::part(base),
+  .add-btn::part(base) {
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    justify-content: center;
+    align-items: center;
+  }
+
   .delete-btn::part(base) {
     font-size: 0.9em;
-    color: var(--sl-color-neutral-400);
+    color: var(--sl-color-neutral-600);
   }
 
   .delete-btn:hover::part(base) {
@@ -257,9 +261,9 @@ export default css`
 
   /* ── Compact Color Swatch Picker ─────────────────── */
   .color-swatch-btn {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
     border-radius: 50%;
     border: 2px solid var(--sl-color-neutral-300);
     cursor: pointer;
@@ -274,10 +278,7 @@ export default css`
     transform: scale(1.15);
   }
 
-  .color-popover {
-    position: absolute;
-    left: 55;
-    z-index: 2;
+  .color-popover:popover-open {
     background: var(--sl-color-neutral-0);
     border: 1px solid var(--sl-color-neutral-200);
     border-radius: var(--sl-border-radius-medium);
@@ -289,9 +290,18 @@ export default css`
     width: 162px;
   }
 
+  @supports (position-area: block-end) {
+    .color-popover:popover-open {
+      margin: .25rem;
+      inset: auto;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+  }
+
   .color-popover-swatch {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     border: 2px solid transparent;
     cursor: pointer;
@@ -304,13 +314,13 @@ export default css`
     transform: scale(1.15);
   }
 
-  .color-popover-swatch.active {
+  .color-popover-swatch[aria-pressed="true"] {
     border-color: var(--sl-color-neutral-900);
   }
 
   .color-popover-custom {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     border: 2px dashed var(--sl-color-neutral-400);
     cursor: pointer;
@@ -326,6 +336,11 @@ export default css`
     line-height: 1;
     color: var(--sl-color-neutral-500);
     transition: border-color 0.1s;
+  }
+
+  .color-popover-custom:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
   }
 
   .color-popover-custom:hover {
