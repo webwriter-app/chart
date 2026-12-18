@@ -310,7 +310,7 @@ export function renderRegressionRow(host: WebwriterChart, editing: boolean) {
       <sl-select
         class="select-regression"
         size="small"
-        title=${host.msg("Regression Model")}
+        label=${host.msg("Regression Model")}
         .value=${String(availableRegressions.indexOf(regressionType))}
         ?disabled=${!mayChange("listRegressionLine")}
         hoist

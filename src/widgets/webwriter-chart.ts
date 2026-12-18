@@ -2,7 +2,7 @@ import { html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { LitElementWw, computed, signal } from "@webwriter/lit";
 import { Permissions } from "@webwriter/lit/permissions";
-import { str, type MsgFn } from "@lit/localize";
+import { str } from "@lit/localize";
 import { localizer } from "@webwriter/lit/localize";
 import { jsonData } from "@webwriter/lit/data";
 import { Shortcuts } from "@webwriter/lit/shortcuts";
@@ -21,15 +21,13 @@ import { isDataTable, tableToData, type DataTable, type ImportedData } from "../
 
 // Shoelace Components & Styles
 import style from "../components/webwriter-chart.styles";
-import "@shoelace-style/shoelace/dist/themes/light.css";
+import "@webwriter/lit/shoelace.css";
 import SlSwitch from "@shoelace-style/shoelace/dist/components/switch/switch.component.js";
 import SlButton from "@shoelace-style/shoelace/dist/components/button/button.component.js";
 import SlCheckbox from "@shoelace-style/shoelace/dist/components/checkbox/checkbox.component.js";
 import SlAlert from "@shoelace-style/shoelace/dist/components/alert/alert.component.js";
 import SlIconButton from "@shoelace-style/shoelace/dist/components/icon-button/icon-button.component.js";
 import SlTooltip from "@shoelace-style/shoelace/dist/components/tooltip/tooltip.component.js";
-import SlTabGroup from "@shoelace-style/shoelace/dist/components/tab-group/tab-group.component.js";
-import SlTab from "@shoelace-style/shoelace/dist/components/tab/tab.component.js";
 import SlSelect from "@shoelace-style/shoelace/dist/components/select/select.component.js";
 import SlOption from "@shoelace-style/shoelace/dist/components/option/option.component.js";
 
@@ -81,6 +79,8 @@ declare global {
  */
 @customElement("webwriter-chart")
 export class WebwriterChart extends LitElementWw {
+  static override shadowRootOptions = { ...super.shadowRootOptions, delegatesFocus: true };
+
   static styles = style;
 
   static scopedElements = {
@@ -101,8 +101,6 @@ export class WebwriterChart extends LitElementWw {
     "vega-lite-chart": VegaLiteChart,
     "vega-lite-editor": VegaLiteEditor,
     "map-chart": MapChart,
-    "sl-tab-group": SlTabGroup,
-    "sl-tab": SlTab,
     "sl-alert": SlAlert,
     "sl-select": SlSelect,
     "sl-option": SlOption,
@@ -110,42 +108,45 @@ export class WebwriterChart extends LitElementWw {
     "sl-icon": SlIcon,
   };
 
-  static convertFrom = { table: loadTable, ".csv": importCsv, "text/csv": importCsv, ".xlsx": importXlsx, [XLSX_TYPE]: importXlsx };
-  static convertTo = { table: toTable, "text/csv": exportCsv, "image/png": exportPng };
+  static conversions = { table: { from: loadTable, to: toTable } };
+  importCsv([file]: File[]) { return importCsv.call(this, file) }
+  importXlsx([file]: File[]) { return importXlsx.call(this, file) }
+  exportCsv() { return exportCsv.call(this) }
+  exportPng() { return exportPng.call(this) }
 
-  static signals = {
-    /** The shown table: the title and column names as `columns`, then a row per set with its name and cells. Null while the table is empty. */
-    table: { shape: "table", label: "Chart data" },
-  };
+  private connectSource(source: { get(): unknown }, lifetime: AbortSignal) {
+    this.#source.set(source);
+    lifetime.addEventListener("abort", () => this.#source.set(null), { once: true });
+  }
 
-  static effects = {
-    /** Shows another widget's table, such as `#sim[history]`, in place of the saved one while connected: its first column holds the row names, the others become the columns. The saved table returns when the source goes. A table with fewer than two columns or no row is ignored. */
-    "data-from": {
-      label: "Chart data from",
-      accepts: ["table"],
-      connect(this: WebwriterChart, source: { get(): unknown }, lifetime: AbortSignal) {
-        this.#source.set(source);
-        lifetime.addEventListener("abort", () => this.#source.set(null), { once: true });
-      },
-    },
-  };
-
-  // The editor reads an effect label as text and does not call a function, so the instance gives the label in its language.
-  /** @internal */
   get effects() {
-    return { "data-from": { ...WebwriterChart.effects["data-from"], label: this.msg("Chart data from") } };
+    return {
+      /** Shows another widget's table, such as `#sim[history]`, in place of the saved one while connected: its first column holds the row names, the others become the columns. The saved table returns when the source goes. A table with fewer than two columns or no row is ignored. */
+      "data-from": {
+        label: this.msg("Chart data from"),
+        accepts: ["table"],
+        connect: this.connectSource,
+      },
+    };
   }
 
   // The Delete key removes the selection of the scatter plot; the action stays out of the drawer.
-  static override actions = {
-    configureChart: { label: (widget: { msg: MsgFn }) => widget.msg("Chart settings") },
-    clearChartData: {
-      label: (widget: { msg: MsgFn }) => widget.msg("Clear Data"),
-      confirm: (widget: { msg: MsgFn }) => widget.msg("Remove all data from the chart?"),
-      intent: "danger" as const,
-    },
-    deleteSelection: { hidden: true, shortcut: ["Delete", "Backspace"] },
-  };
+  override get options() {
+    return {
+      importCsv: { type: "file" as const, accept: ".csv,text/csv", label: { _: "Import CSV", de: "CSV importieren" } },
+      importXlsx: { type: "file" as const, accept: ".xlsx," + XLSX_TYPE, label: { _: "Import Excel", de: "Excel importieren" } },
+      exportCsv: { type: "button" as const, label: { _: "Export CSV", de: "CSV exportieren" } },
+      exportPng: { type: "button" as const, label: { _: "Export PNG", de: "PNG exportieren" } },
+      configureChart: { type: "button" as const, label: this.msg("Chart settings") },
+      clearChartData: {
+        type: "button" as const,
+        label: this.msg("Clear Data"),
+        confirm: this.msg("Remove all data from the chart?"),
+        intent: "danger" as const,
+      },
+      deleteSelection: { type: "button" as const, hidden: true, shortcut: ["Delete", "Backspace"] },
+    };
+  }
 
   localize = localizer(this, {
     sourceLocale,
@@ -169,9 +170,12 @@ export class WebwriterChart extends LitElementWw {
   #merged?: { source: object; locale: string; linked: DataTable | null; state: ChartState };
   readonly #source = signal<{ get(): unknown } | null>(null);
   readonly #table = signal<DataTable | null>(null);
+  #publishedState?: ChartState;
 
-  /** @internal The readable signals that `static signals` declares. */
-  signals = { table: computed(() => this.#table.get()) };
+  readonly signals = {
+    /** The shown table: the title and column names as `columns`, then a row per set with its name and cells. Null while the table is empty. */
+    table: { signal: computed(() => this.#table.get()), shape: "table", label: "Chart data" },
+  };
 
   /** Opens the tab named by `activeVisualizationId` in the data block instead of the Data tab. Follows the reader's tab. */
   @property({ type: Boolean, attribute: true, reflect: true }) accessor showChart: boolean = false;
@@ -256,10 +260,6 @@ export class WebwriterChart extends LitElementWw {
     return super.scheduleUpdate();
   }
 
-  protected firstUpdated(): void {
-    this.tabIndex = -1;
-  }
-
   protected override willUpdate(_changed: PropertyValues): void {
     super.willUpdate(_changed);
 
@@ -293,8 +293,11 @@ export class WebwriterChart extends LitElementWw {
 
   protected override updated(changedProperties: PropertyValues): void {
     super.updated(changedProperties);
-    if (!changedProperties.has("sharedState")) return;
-    const table = stateTable(this.sharedState);
+    // A linked table is a signal. It can change the displayed data without a write to sharedState.
+    const state = this.sharedState;
+    if (!changedProperties.has("sharedState") && this.#publishedState === state) return;
+    this.#publishedState = state;
+    const table = stateTable(state);
     if (JSON.stringify(table) !== JSON.stringify(this.#table.get())) this.#table.set(table);
     if (this.sharedState.activeVisualizationId === SCATTER_TAB_ID && !this.dataLinked) {
       this.syncFixedScatterplotFromChartData();
@@ -416,8 +419,7 @@ export class WebwriterChart extends LitElementWw {
   };
 
   /** @internal */
-  handleTabShow(e: CustomEvent) {
-    const panelId = e.detail.name;
+  showPanel(panelId: string) {
     if (panelId === "data") {
       this.showData = true;
       this.showChart = false;
@@ -449,13 +451,6 @@ export class WebwriterChart extends LitElementWw {
       this.switchVisualization(panelId);
       this.refreshVisibleChart();
     }
-    requestAnimationFrame(() => window.getSelection()?.empty());
-  }
-
-  /** @internal */
-  handleTabClose(e: CustomEvent) {
-    const panelId = (e.target as HTMLElement).getAttribute("panel");
-    if (panelId) this.removeVisualization(panelId);
   }
 
   /** Adds a chart tab (a pie chart named "Chart n") and opens it. */
@@ -628,9 +623,10 @@ export class WebwriterChart extends LitElementWw {
   /** @internal */
   handleInlineTabRenameKeydown(e: KeyboardEvent) {
     e.stopPropagation();
+    if (e.isComposing || e.defaultPrevented) return;
     if (e.key === "Enter") {
       e.preventDefault();
-      const nextName = (e.currentTarget as HTMLElement).textContent ?? "";
+      const nextName = (e.currentTarget as HTMLInputElement).value;
       this.commitInlineTabRename(nextName);
       return;
     }
@@ -638,11 +634,6 @@ export class WebwriterChart extends LitElementWw {
       e.preventDefault();
       this.cancelInlineTabRename();
     }
-  }
-
-  /** @internal */
-  handleTabKeydownWhileEditing(e: KeyboardEvent, id: string) {
-    if (this.editingVisualizationId === id) e.stopPropagation();
   }
 
   render() {
@@ -687,7 +678,7 @@ export class WebwriterChart extends LitElementWw {
         @dragstart=${(e: Event) => e.stopPropagation()}
         @click=${() => this.dispatchEvent(new FocusEvent("focus", { bubbles: true }))}
       >
-        ${renderChartTabs(this, isScatterTab)}
+        ${renderChartTabs(this, isScatterTab, showDataPanel, editing || !!state.teacherOptions.showData)}
         ${renderDataPanel(this, showDataPanel, canAddRemoveData, hasChartData)}
         ${renderChartPanel(this, !showDataPanel, activeViz, isScatterTab, canChangeOptions, editing, hasChartData)}
       </div>

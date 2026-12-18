@@ -1,3 +1,4 @@
+import { fitsChart } from "./dataset-table";
 import type { ChartDataSet, ChartDataSets } from "./models";
 import { type EditableSet, getDistributedColor, normalizeSetColors, sanitizeTableData } from "./dataset-table";
 
@@ -25,7 +26,7 @@ export type DefaultNames = { category: (index: number) => string; series: (index
 
 /** Reads a table as chart data. Returns null if it has no category column or no row. */
 export function tableToData(table: DataTable, names: DefaultNames): ImportedData | null {
-  if (table.columns.length < 2 || table.rows.length < 1) return null;
+  if (table.columns.length < 2 || table.rows.length < 1 || !fitsChart(table.rows.length, table.columns.length - 1)) return null;
   const text = (value: unknown) => (value === null || value === undefined ? "" : String(value).trim());
   const labels = table.columns.slice(1).map((label, i) => text(label) || names.category(i + 1));
   const sets: EditableSet[] = table.rows.map((row, i) => {

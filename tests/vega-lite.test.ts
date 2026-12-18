@@ -2,7 +2,7 @@
 import "mocha/mocha.js"
 import { assert } from "chai"
 import { getMochaConfig } from "@webwriter/build/test"
-import { WebwriterChart } from "../src/widgets/webwriter-chart"
+import "../src/widgets/webwriter-chart"
 import { checkSpec, MAX_SPEC_BYTES, rowRecords, starterSpec, tableRecords } from "../src/model/vega-lite"
 import { createView, guardedInterpreter, refusingLoader } from "../src/components/charts/vega-lite-runtime"
 import vegaSnippet from "../snippets/vega-lite-chart.html"
@@ -213,10 +213,10 @@ describe("Vega-Lite tabs", function () {
     it("exports the Vega-Lite chart as PNG and the table as CSV", async function () {
       const widget = widgetWith(weather(), [vegaTab(INGEST_EXAMPLE)])
       await drawn(widget, "rect", 6)
-      const png = (await waitFor(() => WebwriterChart.convertTo["image/png"].call(widget), "the picture"))!
+      const png = (await waitFor(() => widget.exportPng(), "the picture"))!
       assert.equal(png.type, "image/png")
       assert.isAbove(png.size, 200)
-      const csv = WebwriterChart.convertTo["text/csv"].call(widget) as File
+      const csv = widget.exportCsv() as File
       assert.include(await csv.text(), "Regen")
     })
 
@@ -331,6 +331,9 @@ describe("Vega-Lite tabs", function () {
       const editor = await waitFor(() => editorOf(widget), "the editor")
       await editor.updateComplete
       const textarea = editor.shadowRoot.querySelector("textarea") as HTMLTextAreaElement
+      assert.isTrue(editor.shadowRoot.delegatesFocus)
+      editor.focus({ preventScroll: true })
+      assert.strictEqual(editor.shadowRoot.activeElement, textarea)
       assert.deepEqual(JSON.parse(textarea.value), INGEST_EXAMPLE)
       textarea.value = "{ not json"
       textarea.dispatchEvent(new InputEvent("input"))

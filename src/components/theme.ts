@@ -22,7 +22,7 @@ export function themedPalette(host: Element, base: readonly string[]): string[] 
 export function themedText(host: Element): { color?: string; family?: string } {
   const style = getComputedStyle(host);
   return {
-    color: resolveColor(style.getPropertyValue("--ww-text-color").trim()),
+    color: resolveColor(style.getPropertyValue("--ww-text-color").trim()) ?? resolveColor(style.color),
     family: style.getPropertyValue("--ww-font-family").trim() || undefined,
   };
 }

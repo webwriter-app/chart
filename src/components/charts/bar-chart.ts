@@ -21,7 +21,7 @@ declare global {
 export class BarChart extends GenericChart<typeof BAR_OPTIONS> {
   protected getOptionDefinition() { return BAR_OPTIONS; }
 
-  firstUpdated() {
+  protected override createChart() {
     const { xLabels } = this.transformByXAxis();
     const opts = this.sharedState.chart.options;
     const ctx = getContext(this);

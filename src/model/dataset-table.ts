@@ -90,6 +90,11 @@ type DefaultNames = {
   series: (index: number) => string;
 };
 
+/** Limit the rectangular area before materializing sparse cells, colors and plot points. */
+export function fitsChart(rows: number, columns: number) {
+  return rows <= 10000 && columns <= 10000 && rows * columns <= 100000;
+}
+
 /** The spreadsheet library is large, so it is loaded when the first file is imported. */
 export async function parseSpreadsheet(fileBuffer: ArrayBuffer, names: DefaultNames): Promise<{
   labels: string[];
@@ -98,9 +103,11 @@ export async function parseSpreadsheet(fileBuffer: ArrayBuffer, names: DefaultNa
 }> {
   const XLSX = await import("xlsx");
   const data = new Uint8Array(fileBuffer);
-  const workbook = XLSX.read(data, { type: "array" });
+  const workbook = XLSX.read(data, { type: "array", sheets: 0, sheetRows: 10002 });
   const firstSheetName = workbook.SheetNames[0];
   const worksheet = workbook.Sheets[firstSheetName];
+  const range = XLSX.utils.decode_range(worksheet["!fullref"] || worksheet["!ref"] || "A1");
+  if (!fitsChart(range.e.r - range.s.r, range.e.c - range.s.c)) throw new RangeError("Chart data exceeds the table limit");
   const rows: EditableCell[][] = XLSX.utils.sheet_to_json(worksheet, {
     header: 1,
   });

@@ -138,12 +138,19 @@ export class MapChart extends LitElementWw {
   #build = 0;
   #width = 0;
 
+  #connection?: AbortController;
+
   connectedCallback() {
     super.connectedCallback();
+    this.#connection = new AbortController();
+    this.ownerDocument.addEventListener("ww-themechange", () => void this.#rebuild(), {
+      signal: this.#connection.signal,
+    });
     if (this.hasUpdated && !this.#current) void this.#rebuild();
   }
 
   disconnectedCallback() {
+    this.#connection?.abort();
     super.disconnectedCallback();
     this.#build++;
     this.#finalize();

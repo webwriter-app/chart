@@ -12,6 +12,7 @@ declare global {
 
 /** The JSON of a Vega-Lite tab's spec in a text field. Apply (or Ctrl+Enter) sends `wwci-spec-change` with the parsed spec; Cancel restores the saved one. */
 export class VegaLiteEditor extends LitElementWw {
+  static shadowRootOptions = { ...LitElementWw.shadowRootOptions, delegatesFocus: true };
   static scopedElements = { "sl-button": SlButton };
 
   static styles = css`
@@ -69,11 +70,6 @@ export class VegaLiteEditor extends LitElementWw {
     if (changed.has("spec") && !this.dirty) this.#reset();
   }
 
-  /** Puts the focus into the text field. */
-  focus(options?: FocusOptions) {
-    this.renderRoot.querySelector("textarea")?.focus(options);
-  }
-
   #reset() {
     this.text = JSON.stringify(this.spec ?? {}, null, 2);
     this.error = null;
@@ -113,7 +109,7 @@ export class VegaLiteEditor extends LitElementWw {
           this.dirty = true;
         }}
         @keydown=${(e: KeyboardEvent) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          if (e.key === "Enter" && !e.isComposing && !e.defaultPrevented && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             this.apply();
           }

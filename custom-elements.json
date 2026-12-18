@@ -37,39 +37,67 @@
           "members": [
             {
               "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ ...super.shadowRootOptions, delegatesFocus: true }"
+            },
+            {
+              "kind": "field",
               "name": "scopedElements",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ \"sl-button\": SlButton, \"sl-switch\": SlSwitch, \"sl-checkbox\": SlCheckbox, \"sl-icon-button\": SlIconButton, \"sl-tooltip\": SlTooltip, \"wwci-dataset-input\": DatasetInput, \"wwci-chart-settings\": ChartSettingsPanel, \"bar-chart\": BarChart, \"doughnut-chart\": DoughnutChart, \"line-chart\": LineChart, \"pie-chart\": PieChart, \"polar-chart\": PolarChart, \"radar-chart\": RadarChart, \"scatter-chart-js\": ScatterChartJs, \"sl-tab-group\": SlTabGroup, \"sl-tab\": SlTab, \"sl-alert\": SlAlert, \"sl-select\": SlSelect, \"sl-option\": SlOption, \"wwci-select\": OptionSelect, \"sl-icon\": SlIcon, }"
+              "default": "{ \"sl-button\": SlButton, \"sl-switch\": SlSwitch, \"sl-checkbox\": SlCheckbox, \"sl-icon-button\": SlIconButton, \"sl-tooltip\": SlTooltip, \"wwci-dataset-input\": DatasetInput, \"wwci-chart-settings\": ChartSettingsPanel, \"bar-chart\": BarChart, \"doughnut-chart\": DoughnutChart, \"line-chart\": LineChart, \"pie-chart\": PieChart, \"polar-chart\": PolarChart, \"radar-chart\": RadarChart, \"scatter-chart-js\": ScatterChartJs, \"vega-lite-chart\": VegaLiteChart, \"vega-lite-editor\": VegaLiteEditor, \"map-chart\": MapChart, \"sl-alert\": SlAlert, \"sl-select\": SlSelect, \"sl-option\": SlOption, \"wwci-select\": OptionSelect, \"sl-icon\": SlIcon, }"
             },
             {
               "kind": "field",
-              "name": "convertFrom",
+              "name": "conversions",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ table: loadTable, \".csv\": importCsv, \"text/csv\": importCsv, \".xlsx\": importXlsx, [XLSX_TYPE]: importXlsx }"
+              "default": "{ table: { from: loadTable, to: toTable } }"
+            },
+            {
+              "kind": "method",
+              "name": "importCsv",
+              "parameters": [
+                {
+                  "name": "[file]",
+                  "type": {
+                    "text": "File[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "importXlsx",
+              "parameters": [
+                {
+                  "name": "[file]",
+                  "type": {
+                    "text": "File[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "exportCsv"
+            },
+            {
+              "kind": "method",
+              "name": "exportPng"
             },
             {
               "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ table: toTable, \"text/csv\": exportCsv, \"image/png\": exportPng }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ configureChart: { label: (widget: { msg: MsgFn }) => widget.msg(\"Chart settings\") }, clearChartData: { label: (widget: { msg: MsgFn }) => widget.msg(\"Clear Data\"), confirm: (widget: { msg: MsgFn }) => widget.msg(\"Remove all data from the chart?\"), intent: \"danger\" as const, }, deleteSelection: { hidden: true, shortcut: [\"Delete\", \"Backspace\"] }, }"
+              "name": "options",
+              "readonly": true
             },
             {
               "kind": "field",

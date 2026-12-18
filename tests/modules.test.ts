@@ -1,8 +1,8 @@
 /// <reference types="mocha" />
 import "mocha/mocha.js"
 import { assert } from "chai"
-import { getMochaConfig } from "@webwriter/build/test"
-import { signal } from "@webwriter/lit"
+import { connectEffect, getMochaConfig } from "@webwriter/build/test"
+import { computed, signal } from "@webwriter/lit"
 import { WebwriterChart } from "../src/widgets/webwriter-chart"
 import rainCsv from "./fixtures/rain.csv"
 import noRowsCsv from "./fixtures/no-rows.csv"
@@ -24,7 +24,7 @@ const scatterOf = (widget: any) => widget.shadowRoot.querySelector("scatter-char
 
 async function ready(widget: any) {
   await widget.updateComplete
-  widget.handleTabShow(new CustomEvent("sl-tab-show", { detail: { name: "viz-scatterplot-fixed" } }))
+  widget.showPanel("viz-scatterplot-fixed")
   await waitFor(() => scatterOf(widget)?._chart, "the scatter plot")
   await widget.updateComplete
   return scatterOf(widget)
@@ -107,6 +107,8 @@ describe("<webwriter-chart>", function () {
 
       it("moves between points, selects and clears with the keyboard", async function () {
         const canvas = scatter.shadowRoot.querySelector("#chart-canvas") as HTMLCanvasElement
+        assert.isFalse(widget.hasAttribute("tabindex"), "the host must allow sequential focus into its controls")
+        assert.isFalse(scatter.hasAttribute("tabindex"), "the plot must allow sequential focus into the canvas")
         assert.equal(canvas.tabIndex, 0, "the canvas is not a tab stop")
         assert.isString(canvas.getAttribute("aria-label"))
         canvas.focus()
@@ -171,16 +173,36 @@ describe("<webwriter-chart>", function () {
         assert.isFalse(main.classList.contains("printing"))
       })
 
+      it("cleans up print listeners and panel state on disconnect", function () {
+        const main = widget.shadowRoot.querySelector("#main") as HTMLElement
+        const original = widget.className
+        window.dispatchEvent(new Event("beforeprint"))
+        try {
+          assert.isTrue(main.classList.contains("printing"))
+          assert.equal(widget.className, original)
+          widget.remove()
+          assert.isFalse(main.classList.contains("printing"))
+          window.dispatchEvent(new Event("beforeprint"))
+          assert.isFalse(main.classList.contains("printing"))
+        } finally {
+          window.dispatchEvent(new Event("afterprint"))
+        }
+      })
+
       it("starts renaming a tab with F2", async function () {
-        const tab = widget.shadowRoot.querySelector('sl-tab[panel="data"]') as HTMLElement
+        const tab = widget.shadowRoot.querySelector('#chart-tab-data') as HTMLElement
         tab.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true, composed: true, cancelable: true }))
+        assert.equal(widget.editingVisualizationId, "data")
+        await widget.updateComplete
+        const title = widget.shadowRoot.querySelector(".tab-label-editing")!
+        assert.isTrue(title.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, composed: true, cancelable: true })))
         assert.equal(widget.editingVisualizationId, "data")
         widget.cancelInlineTabRename()
       })
 
       it("keeps the delete action out of the drawer", function () {
-        assert.isTrue(widget.actions.deleteSelection.hidden)
-        assert.isString(widget.actions.configureChart.label)
+        assert.isTrue(widget.options.deleteSelection.hidden)
+        assert.isString(widget.options.configureChart.label)
       })
     })
   }
@@ -430,8 +452,9 @@ describe("<webwriter-chart>", function () {
     const datasets = (widget: any) => widget.sharedState.chart.datasets
 
     it("declares its conversions", function () {
-      assert.hasAllKeys(WebwriterChart.convertFrom, ["table", ".csv", "text/csv", ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"])
-      assert.hasAllKeys(WebwriterChart.convertTo, ["table", "text/csv", "image/png"])
+      assert.hasAllKeys(WebwriterChart.conversions, ["table"])
+      assert.hasAllKeys(WebwriterChart.conversions.table, ["from", "to"])
+      assert.containsAllKeys(empty().options, ["importCsv", "importXlsx", "exportCsv", "exportPng"])
     })
 
     it("takes over a table and gives it back", async function () {
@@ -439,33 +462,33 @@ describe("<webwriter-chart>", function () {
       await widget.updateComplete
       const table = fragmentOf(`<table><caption>Weather</caption><thead><tr><th></th><th>Mon</th><th>Tue</th></tr></thead>
         <tbody><tr><th>Aachen</th><td>3</td><td>4,5</td></tr><tr><th>Köln</th><td>6</td><td></td></tr></tbody></table>`)
-      assert.notEqual(WebwriterChart.convertFrom.table.call(widget, table), false)
+      assert.notEqual(WebwriterChart.conversions.table.from.call(widget, table), false)
       assert.equal(widget.sharedState.chart.title, "Weather")
       assert.deepEqual(datasets(widget).labels, ["Mon", "Tue"])
       assert.deepEqual(datasets(widget).sets.map((set: any) => [set.name, ...set.data]), [["Aachen", 3, 4.5], ["Köln", 6, 0]])
-      const out = WebwriterChart.convertTo.table.call(widget) as HTMLTableElement
+      const out = WebwriterChart.conversions.table.to.call(widget) as HTMLTableElement
       assert.equal(out.tagName, "TABLE")
       assert.isNull(out.parentNode)
       assert.deepEqual(Array.from(out.rows[0].cells, (cell) => cell.textContent), ["Weather", "Mon", "Tue"])
       assert.deepEqual(Array.from(out.rows[1].cells, (cell) => cell.textContent), ["Aachen", "3", "4.5"])
       const again = empty()
       await again.updateComplete
-      WebwriterChart.convertFrom.table.call(again, fragmentOf(out.outerHTML))
+      WebwriterChart.conversions.table.from.call(again, fragmentOf(out.outerHTML))
       assert.deepEqual(datasets(again).sets.map((set: any) => set.data), datasets(widget).sets.map((set: any) => set.data))
     })
 
     it("declines a table it cannot use and an empty widget", async function () {
       const widget = empty()
       await widget.updateComplete
-      assert.isFalse(WebwriterChart.convertFrom.table.call(widget, fragmentOf("<table><tr><td>one</td></tr></table>")))
-      assert.isFalse(WebwriterChart.convertFrom.table.call(widget, fragmentOf("<p>no table</p>")))
-      assert.isNull(WebwriterChart.convertTo.table.call(widget))
+      assert.isFalse(WebwriterChart.conversions.table.from.call(widget, fragmentOf("<table><tr><td>one</td></tr></table>")))
+      assert.isFalse(WebwriterChart.conversions.table.from.call(widget, fragmentOf("<p>no table</p>")))
+      assert.isNull(WebwriterChart.conversions.table.to.call(widget))
     })
 
     it("imports a CSV file only when the apply function runs", async function () {
       const widget = empty()
       await widget.updateComplete
-      const apply = await WebwriterChart.convertFrom[".csv"].call(widget, csvFile(rainCsv))
+      const apply = await widget.importCsv([csvFile(rainCsv)])
       assert.lengthOf(datasets(widget).sets, 0, "changed before apply")
       apply()
       assert.equal(widget.sharedState.chart.title, "Rain days")
@@ -477,20 +500,38 @@ describe("<webwriter-chart>", function () {
       const widget = empty()
       await widget.updateComplete
       let error: Error | undefined
-      try { await WebwriterChart.convertFrom[".csv"].call(widget, csvFile(noRowsCsv)) } catch (e) { error = e as Error }
+      try { await widget.importCsv([csvFile(noRowsCsv)]) } catch (e) { error = e as Error }
       assert.match(error?.message ?? "", /header row/)
+      assert.lengthOf(datasets(widget).sets, 0)
+    })
+
+    it("rejects oversized chart files and sparse sheets without reading or applying the data", async function () {
+      const widget = empty()
+      await widget.updateComplete
+      const large = csvFile("x,y\na,1")
+      Object.defineProperty(large, "size", { value: 1024 ** 2 + 1 })
+      let read = false
+      large.text = async () => { read = true; return "" }
+      let message = ""
+      try { await widget.importCsv([large]) } catch (e) { message = (e as Error).message }
+      assert.include(message, "1 MiB")
+      assert.isFalse(read)
+      const sparse = csvFile("Title" + ",x".repeat(1000) + "\nrow,1".repeat(101))
+      message = ""
+      try { await widget.importCsv([sparse]) } catch (e) { message = (e as Error).message }
+      assert.isNotEmpty(message)
       assert.lengthOf(datasets(widget).sets, 0)
     })
 
     it("exports CSV that imports to the same data", async function () {
       const source = mount(barSnippet)
       await source.updateComplete
-      const file = WebwriterChart.convertTo["text/csv"].call(source) as File
+      const file = source.exportCsv() as File
       assert.equal(file.type, "text/csv")
       assert.match(file.name, /\.csv$/)
       const target = empty()
       await target.updateComplete
-      ;(await WebwriterChart.convertFrom["text/csv"].call(target, file))()
+      ;(await target.importCsv([file]))()
       const strip = (widget: any) => datasets(widget).sets.map((set: any) => [set.name, ...set.data])
       assert.deepEqual(strip(target), strip(source))
       assert.deepEqual(datasets(target).labels, datasets(source).labels)
@@ -500,17 +541,17 @@ describe("<webwriter-chart>", function () {
     it("exports a PNG of the chart on screen", async function () {
       const widget = mount(barSnippet)
       await widget.updateComplete
-      const file = (await waitFor(() => WebwriterChart.convertTo["image/png"].call(widget), "the picture"))!
+      const file = (await waitFor(() => widget.exportPng(), "the picture"))!
       assert.equal(file.type, "image/png")
       assert.isAbove(file.size, 200)
     })
 
     it("publishes the data as a table signal", async function () {
-      assert.equal(WebwriterChart.signals.table.shape, "table")
       const widget = mount(barSnippet)
+      assert.equal(widget.signals.table.shape, "table")
       await widget.updateComplete
-      const signal = widget.signals.table
-      assert.strictEqual(widget.signals.table, signal, "the signal instance changes")
+      const signal = widget.signals.table.signal
+      assert.strictEqual(widget.signals.table.signal, signal, "the signal instance changes")
       await waitFor(() => signal.get(), "the table")
       const table = signal.get()
       assert.deepEqual(table.columns.slice(1), datasets(widget).labels)
@@ -525,8 +566,7 @@ describe("<webwriter-chart>", function () {
       await widget.updateComplete
       const savedSets = JSON.stringify(saved(widget).chart.datasets)
       const value = signal<any>({ columns: ["Run", "S", "I"], rows: [["one", 90, 10], ["two", 80, 20]] })
-      const lifetime = new AbortController()
-      WebwriterChart.effects["data-from"].connect.call(widget, value, lifetime.signal)
+      const link = connectEffect(widget, "data-from", { shape: "table", signal: computed(() => value.get()) })
       await waitFor(() => widget.dataLinked, "the link")
       assert.deepEqual(datasets(widget).labels, ["S", "I"])
       assert.deepEqual(datasets(widget).sets.map((set: any) => set.name), ["one", "two"])
@@ -535,9 +575,27 @@ describe("<webwriter-chart>", function () {
       widget.sharedState = { ...widget.sharedState, regressionType: "none" }
       await waitFor(() => saved(widget).regressionType === "none", "the write")
       assert.equal(JSON.stringify(saved(widget).chart.datasets), savedSets, "linked data reached the data block")
-      lifetime.abort()
+      link.disconnect()
       await waitFor(() => !widget.dataLinked, "the end of the link")
       assert.equal(JSON.stringify(datasets(widget)), savedSets)
+    })
+
+    it("publishes the current linked table and restores the authored table on disconnect", async function () {
+      const widget = mount(barSnippet, { edit: true })
+      const published = widget.signals.table.signal
+      await waitFor(() => published.get(), "the authored table")
+      const original = JSON.stringify(published.get())
+      const data = signal({ columns: ["Label", "A"], rows: [["First", 1]] })
+      const link = connectEffect(widget, "data-from", { shape: "table", signal: computed(() => data.get()) })
+      try {
+        await waitFor(() => published.get()?.rows[0]?.[0] === "First", "the connected table")
+        data.set({ columns: ["Label", "A"], rows: [["Revised", 2]] })
+        await waitFor(() => published.get()?.rows[0]?.[0] === "Revised", "the changed table")
+        assert.equal(published.get()?.rows[0]?.[1], 2)
+      } finally {
+        link.disconnect()
+      }
+      await waitFor(() => JSON.stringify(published.get()) === original, "the restored table")
     })
 
     it("imports an Excel file only when the apply function runs", async function () {
@@ -547,16 +605,16 @@ describe("<webwriter-chart>", function () {
       const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" })
       const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       const file = new File([bytes], "rain.xlsx", { type })
-      assert.strictEqual(WebwriterChart.convertFrom[type], WebwriterChart.convertFrom[".xlsx"])
       const widget = empty()
+      assert.deepEqual(widget.options.importXlsx.accept.split(","), [".xlsx", type])
       await widget.updateComplete
-      const apply = await WebwriterChart.convertFrom[type].call(widget, file)
+      const apply = await widget.importXlsx([file])
       assert.lengthOf(datasets(widget).sets, 0, "changed before apply")
       apply()
       assert.deepEqual(datasets(widget).labels, ["Jan", "Feb"])
       assert.deepEqual(datasets(widget).sets.map((set: any) => [set.name, ...set.data]), [["Aachen", 12, 9], ["Köln", 8, 3]])
       let error: Error | undefined
-      try { await WebwriterChart.convertFrom[".xlsx"].call(widget, new File([], "bad.xlsx")) } catch (e) { error = e as Error }
+      try { await widget.importXlsx([new File([], "bad.xlsx")]) } catch (e) { error = e as Error }
       assert.isDefined(error)
     })
 
@@ -564,7 +622,7 @@ describe("<webwriter-chart>", function () {
       const widget = mount(barSnippet)
       widget.style.backgroundColor = "rgb(20, 30, 40)"
       await widget.updateComplete
-      const file = (await waitFor(() => WebwriterChart.convertTo["image/png"].call(widget), "the picture"))!
+      const file = (await waitFor(() => widget.exportPng(), "the picture"))!
       const bitmap = await createImageBitmap(file)
       const canvas = document.createElement("canvas")
       canvas.width = bitmap.width
@@ -595,35 +653,34 @@ describe("<webwriter-chart>", function () {
       await ready(widget)
       const before = JSON.stringify(saved(widget).scatterDatasets)
       const value = signal<any>({ columns: ["Run", "A", "B"], rows: [["one", 1, 2], ["two", 3, 5], ["three", 4, 4]] })
-      const lifetime = new AbortController()
-      WebwriterChart.effects["data-from"].connect.call(widget, value, lifetime.signal)
+      const link = connectEffect(widget, "data-from", { shape: "table", signal: computed(() => value.get()) })
       await waitFor(() => widget.dataLinked, "the link")
       await widget.updateComplete
       await new Promise((resolve) => setTimeout(resolve, 100))
       assert.equal(JSON.stringify(saved(widget).scatterDatasets), before)
-      lifetime.abort()
+      link.disconnect()
     })
 
     it("labels its data-from effect in the widget's language", async function () {
       const widget = mount(barSnippet)
       await widget.updateComplete
       assert.equal(widget.effects["data-from"].label, "Chart data from")
-      assert.strictEqual(widget.effects["data-from"].connect, WebwriterChart.effects["data-from"].connect)
+      const connect = widget.effects["data-from"].connect
       assert.deepEqual(widget.effects["data-from"].accepts, ["table"])
       widget.setAttribute("lang", "de")
       await waitFor(() => widget.effects["data-from"].label === "Diagrammdaten aus", "the German label")
+      assert.strictEqual(widget.effects["data-from"].connect, connect)
     })
 
     it("ignores a source that is not a table", async function () {
       const widget = mount(barSnippet)
       await widget.updateComplete
       const labels = datasets(widget).labels
-      const lifetime = new AbortController()
-      WebwriterChart.effects["data-from"].connect.call(widget, signal(42), lifetime.signal)
+      const link = connectEffect(widget, "data-from", { shape: "table", signal: computed(() => 42) })
       await widget.updateComplete
       assert.isFalse(widget.dataLinked)
       assert.deepEqual(datasets(widget).labels, labels)
-      lifetime.abort()
+      link.disconnect()
     })
   })
 
@@ -647,12 +704,33 @@ describe("<webwriter-chart>", function () {
       await widget.updateComplete
       assert.equal(getComputedStyle(widget).color, "rgb(49, 93, 66)")
       assert.include(getComputedStyle(widget).fontFamily, "Georgia")
-      assert.equal(getComputedStyle(widget.shadowRoot.querySelector("sl-tab-group")).getPropertyValue("--indicator-color").trim(), "#315d42")
+      assert.equal(getComputedStyle(widget.shadowRoot.querySelector(".chart-tabs")).getPropertyValue("--indicator-color").trim(), "#315d42")
       const palette = themedPalette(widget, ["#111111", "#222222", "#333333"])
       assert.deepEqual(palette, ["#315d42", "#4f875e", "#333333"])
       const bar = await waitFor(() => widget.shadowRoot.querySelector("bar-chart")?.chartHelper?.chart, "the bar chart")
       assert.equal(bar.options.color, "#315d42")
       assert.include(bar.options.font.family, "Georgia")
+    })
+
+    it("refreshes chart text on theme changes and replaces a released canvas on reconnect", async function () {
+      const widget = mount(barSnippet)
+      const parent = widget.parentElement!
+      const view = await waitFor(() => widget.shadowRoot.querySelector("bar-chart")?.chartHelper && widget.shadowRoot.querySelector("bar-chart"), "bar view")
+      const original = view.chartHelper.chart
+      parent.style.color = "rgb(197, 200, 202)"
+      document.dispatchEvent(new Event("ww-themechange"))
+      await view.updateComplete
+      assert.equal(original.options.color, "#c5c8ca")
+      const label = await waitFor(() => view.shadowRoot.querySelector(".html-legend-list button span:last-child"), "legend label")
+      assert.equal(getComputedStyle(label).color, "rgb(197, 200, 202)")
+      widget.remove()
+      assert.isNull(original.canvas)
+      assert.isUndefined(view.chartHelper)
+      parent.append(widget)
+      const current = await waitFor(() => widget.shadowRoot.querySelector("bar-chart")?.chartHelper?.chart, "restored bar chart")
+      assert.notStrictEqual(current, original)
+      assert.equal(current.options.color, "#c5c8ca")
+      assert.isTrue(current.canvas.isConnected)
     })
 
     it("keeps the touch targets at 24 px or more", async function () {
@@ -661,11 +739,44 @@ describe("<webwriter-chart>", function () {
       const size = (el: Element) => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height) }
       const add = await waitFor(() => widget.shadowRoot.querySelector(".tab-add-button"), "the add button")
       assert.isAtLeast(size(add), 24, "add visualization")
-      const closable = await waitFor(() => widget.shadowRoot.querySelector("sl-tab[closable]"), "a closable tab")
-      await closable.updateComplete
-      assert.isAtLeast(size(closable.shadowRoot.querySelector("[part=close-button]")), 24, "close tab")
+      const close = await waitFor(() => widget.shadowRoot.querySelector(".tab-close"), "a closable tab")
+      await close.updateComplete
+      assert.isAtLeast(size(close.shadowRoot.querySelector("button")), 24, "close tab")
+      assert.isNull(close.closest('[role="tablist"]'), "closing a chart is a separate action")
+      const selected = () => widget.shadowRoot.querySelector('[role="tab"][aria-selected="true"]')
+      const panel = () => widget.shadowRoot.querySelector('[role="tabpanel"]:not([hidden])')
+      assert.equal(panel().getAttribute("aria-labelledby"), selected().id)
+      add.click()
+      await widget.updateComplete
+      const newTab = selected()
+      assert.equal(panel().getAttribute("aria-labelledby"), newTab.id)
+      newTab.dispatchEvent(key("Delete"))
+      await widget.updateComplete
+      assert.isFalse(newTab.isConnected)
+      assert.equal(widget.shadowRoot.activeElement, selected())
       const scatter = await ready(mount(snippet))
       for (const button of scatter.shadowRoot.querySelectorAll(".btn-col sl-button")) assert.isAtLeast(size(button), 24, "plot tool")
+    })
+
+    it("names the data controls and lets the browser dismiss the color palette", async function () {
+      const widget = mount(snippet, { edit: true })
+      await widget.updateComplete
+      widget.showPanel("data")
+      const data = await waitFor(() => widget.shadowRoot.querySelector("wwci-dataset-input")?.shadowRoot, "table")
+      const swatch = await waitFor(() => data.querySelector(".color-swatch-btn"), "swatch")
+      assert.isNotEmpty(data.querySelector("table")?.getAttribute("aria-label"))
+      assert.isNull(data.querySelector('thead th:not([scope="col"]), tbody th:not([scope="row"])'))
+      for (const header of data.querySelectorAll("th[aria-label]")) {
+        assert.equal(header.getAttribute("aria-label"), header.querySelector("input").value)
+      }
+      for (const control of data.querySelectorAll("sl-icon-button")) assert.isNotEmpty(control.label)
+      for (const cell of data.querySelectorAll(".cell-input")) assert.isNotEmpty(cell.getAttribute("aria-label"))
+      swatch.click()
+      const choice = await waitFor(() => data.querySelector(":popover-open .color-popover-swatch"), "palette")
+      assert.equal(choice.type, "button")
+      choice.click()
+      await widget.updateComplete
+      assert.isNull(data.querySelector(":popover-open"))
     })
 
     it("keeps the chart defaults without a theme", async function () {
@@ -685,7 +796,7 @@ describe("<webwriter-chart>", function () {
       widget.addEventListener("optionschange", () => changed++)
       widget.setAttribute("lang", "de")
       await waitFor(() => widget.msg("Close") !== "Close", "German catalog")
-      assert.equal(widget.actions.configureChart.label, "Diagrammeinstellungen")
+      assert.equal(widget.options.configureChart.label, "Diagrammeinstellungen")
       assert.isAbove(changed, 0, "no optionschange for the drawer")
       await waitFor(() => widget.sharedState.chart.title === "Mein Diagramm", "localized default title")
       assert.equal(widget.getAttribute("lang"), "de")

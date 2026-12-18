@@ -35,8 +35,13 @@ export const htmlLegendStyles = css`
     row-gap: 2px;
     column-gap: 8px;
   }
-  .html-legend-list li {
+  .html-legend-list button {
     display: flex;
+    min-block-size: 24px;
+    min-inline-size: 24px;
+    background: transparent;
+    color: inherit;
+    border: 0;
     align-items: center;
     cursor: pointer;
     margin: 0;
@@ -46,12 +51,7 @@ export const htmlLegendStyles = css`
     -webkit-user-select: none;
   }
 
-  @media (pointer: coarse) {
-    .html-legend-list li {
-      min-height: 24px;
-    }
-  }
-  .html-legend-list li:focus-visible {
+  .html-legend-list button:focus-visible {
     outline: 2px solid var(--ww-theme-accent-1, #1a73e8);
     outline-offset: 1px;
   }
@@ -139,15 +139,6 @@ function wireDelegation(ul: HTMLUListElement, chart: AnyChart) {
     legendOpts().onLeave?.call(lg, asChartEvent(e), item, lg);
   });
 
-  // The items are custom buttons: Enter and Space press the focused one.
-  ul.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const li = (e.target as HTMLElement | null)?.closest?.("li");
-    if (!li || !ul.contains(li)) return;
-    e.preventDefault();
-    li.click();
-  });
-
   ul.addEventListener("click", (e) => {
     const hit = itemAt(e.target);
     if (!hit) return;
@@ -174,7 +165,7 @@ export function createHtmlLegendPlugin(
 
       let ul = container.querySelector<HTMLUListElement>("ul.html-legend-list");
       if (!ul) {
-        ul = document.createElement("ul");
+        ul = container.ownerDocument.createElement("ul");
         ul.className = "html-legend-list";
         container.appendChild(ul);
         wireDelegation(ul, chart);
@@ -204,18 +195,18 @@ export function createHtmlLegendPlugin(
 
       // A toggled item is rebuilt, so the keyboard focus moves to its replacement.
       const active = (ul.getRootNode() as Document | ShadowRoot).activeElement;
-      const focusedIdx = active && ul.contains(active) ? (active as HTMLElement).dataset.idx : undefined;
+      const focusedIdx = active && ul.contains(active) ? active.closest("li")?.dataset.idx : undefined;
 
       while (ul.firstChild) ul.firstChild.remove();
 
       items.forEach((item, i) => {
-        const li = document.createElement("li");
+        const li = container.ownerDocument.createElement("li");
         li.dataset.idx = String(i);
-        li.tabIndex = 0;
-        li.setAttribute("role", "button");
-        li.setAttribute("aria-pressed", String(!item.hidden));
+        const toggle = container.ownerDocument.createElement("button");
+        toggle.type = "button";
+        toggle.setAttribute("aria-pressed", String(!item.hidden));
 
-        const box = document.createElement("span");
+        const box = container.ownerDocument.createElement("span");
         box.className = "legend-box";
         box.style.background = String(item.fillStyle ?? "transparent");
         box.style.borderColor = String(item.strokeStyle ?? "transparent");
@@ -225,9 +216,13 @@ export function createHtmlLegendPlugin(
         box.style.width = `${boxWidth}px`;
         box.style.height = `${boxHeight}px`;
 
-        const text = document.createElement("span");
+        const text = container.ownerDocument.createElement("span");
         text.textContent = String(item.text ?? "");
-        text.style.color = String(item.fontColor ?? chart.options.color ?? Chart.defaults.color ?? "#666");
+        // The default label color is resolved once by Chart.js. Inherit from the live document
+        // unless this series explicitly asks for a different font color.
+        if (item.fontColor && item.fontColor !== Chart.defaults.color && item.fontColor !== chart.options.color) {
+          text.style.color = String(item.fontColor);
+        }
         text.style.fontFamily =
           font.family ?? "'Helvetica Neue', 'Helvetica', 'Arial', sans-serif";
         text.style.fontSize = `${fontSize}px`;
@@ -235,11 +230,11 @@ export function createHtmlLegendPlugin(
         text.style.whiteSpace = "nowrap";
         text.style.textDecoration = item.hidden ? "line-through" : "";
 
-        li.appendChild(box);
-        li.appendChild(text);
+        toggle.append(box, text);
+        li.append(toggle);
         ul!.appendChild(li);
       });
-      if (focusedIdx !== undefined) ul.querySelector<HTMLElement>(`li[data-idx="${focusedIdx}"]`)?.focus();
+      if (focusedIdx !== undefined) ul.querySelector<HTMLElement>(`li[data-idx="${focusedIdx}"] button`)?.focus();
     },
   };
 }

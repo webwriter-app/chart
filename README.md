@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Chart (`@webwriter/chart@2.4.0`)
-[License: MIT](LICENSE) · Version 2.4.0 · `npm install @webwriter/chart`
+# Chart (`@webwriter/chart@2.5.0`)
+[License: MIT](LICENSE) · Version 2.5.0 · `npm install @webwriter/chart`
 
 Create and edit charts from data with an interactive visual editor.
 <!-- webwriter:metadata:end -->
@@ -51,8 +51,6 @@ With a bundler, run `npm install @webwriter/chart` and import `@webwriter/chart/
 ## `WebwriterChart` (`<webwriter-chart>`)
 
 Shows one small table as charts that learners read, switch and explore: a Data tab, a Scatter plot with regression models and drawn lines, and chart tabs of the types Bar, Line, Pie, Doughnut, Polar Area, Radar, Map, which colours countries or the states and provinces of a country by a column, and Vega-Lite, whose spec can draw the table as nearly any chart (stacked, horizontal or combined bars, areas, a second value axis, bubbles, stock charts, histograms, box plots). Use it to compare chart types for the same data or to analyse how two number columns relate. It does not check answers: put tasks in the surrounding text.
-
-All content is one child `<script type="application/json" slot="data">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.
 
 All content is one child `<script type="application/json" slot="data">`: the table in `chart.datasets`, the chart tabs in `visualizations`, learner permissions in `teacherOptions`. Without `showchart` the Data tab opens.
 
@@ -696,7 +694,9 @@ All content is one child `<script type="application/json" slot="data">`: the tab
 - `clearChartData()`: Removes all rows and columns of the table.
 - `setScatterOption(key, value)`: Sets one option of the scatter plot in `chart.options`, such as `showCorrelation`, and redraws it at once.
 
-**Editing config:** `label: Charts` · `importFormats: .csv, text/csv, .xlsx` · `exportFormats: text/csv, image/png`
+**Other methods:** `importCsv([file])`, `importXlsx([file])`, `exportCsv()`, `exportPng()`
+
+**Editing config:** `label: Charts`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
@@ -780,4 +780,4 @@ Examples and templates that WebWriter inserts as they are: Scatterplot Exercise 
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

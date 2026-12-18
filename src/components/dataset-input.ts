@@ -1,4 +1,6 @@
-import { html } from "lit";
+import { readChartFile } from "./chart-exchange";
+import { html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
 import { str } from "@lit/localize";
 import { state } from "lit/decorators.js";
 import {
@@ -6,7 +8,6 @@ import {
   PREDEFINED_COLORS,
   getDistributedColor,
   normalizeSetColors,
-  parseSpreadsheet,
   sanitizeTableData,
 } from "../model/dataset-table";
 import { ChartDataSet } from "../model/models";
@@ -31,7 +32,14 @@ declare global {
 export class DatasetInput extends StateComponent {
 static styles = style;
 
-private _openColorPicker: number | null = null;
+  @state() private accessor _openColorPicker: number | null = null;
+  @state() private accessor _fileError = "";
+  private fileRequest = 0;
+
+  disconnectedCallback() {
+    this.fileRequest++;
+    super.disconnectedCallback();
+  }
 
 @state() private accessor _isDragging = false;
 
@@ -41,19 +49,6 @@ private _openColorPicker: number | null = null;
     "sl-icon": SlIcon,
   };
 
-private _handleDocClick = (e: MouseEvent) => {
-    if (this._openColorPicker === null) return;
-    const path = e.composedPath();
-    const inside = path.some((el) => {
-      if (el instanceof Element) {
-        return el.classList?.contains("color-swatch-btn") ||
-               el.classList?.contains("color-popover");
-      }
-      return false;
-    });
-    if (!inside) { this._openColorPicker = null; this.requestUpdate(); }
-  };
-
 handleFileUpload = async (event: Event) => {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
@@ -61,65 +56,36 @@ handleFileUpload = async (event: Event) => {
     input.value = ""; // Reset input
   };
 
-connectedCallback() {
-    super.connectedCallback();
-    document.addEventListener("click", this._handleDocClick);
-  }
-
-disconnectedCallback() {
-    super.disconnectedCallback();
-    document.removeEventListener("click", this._handleDocClick);
-  }
-
-private _renderColorSwatch(color: string, rowIdx: number, canEdit: boolean) {
-    const isOpen = this._openColorPicker === rowIdx;
+  private _renderColorSwatch(color: string, rowIdx: number, canEdit: boolean) {
     const sets = this.sharedState.chart.datasets.sets;
-
+    const label = `${this.msg("Pick custom color")} · ${sets[rowIdx].name}`;
+    const id = `palette-${rowIdx}`;
+    const choose = (value: string) => {
+      if (!canEdit) return;
+      this.applyDatasetChanges(sets.map((set, i) => i === rowIdx ? { ...set, color: value } : set));
+    };
+    const custom = html`<input type="color" .value=${color} aria-label=${label} ?disabled=${!canEdit}
+      @input=${(event: Event) => choose((event.currentTarget as HTMLInputElement).value)}
+      @change=${(event: Event) => (event.currentTarget as Element).closest<HTMLElement>("[popover]")?.hidePopover()} />`;
+    if (!("popover" in HTMLElement.prototype)) return custom;
     return html`
       <div class="color-swatch-wrap">
-        <button
-          class="color-swatch-btn"
-          style="background: ${color};"
-          ?disabled=${!canEdit}
-          @click=${(e: Event) => {
-            e.stopPropagation();
-            this._openColorPicker = isOpen ? null : rowIdx;
-            this.requestUpdate();
-          }}
-        ></button>
-
-        ${isOpen ? html`
-          <div class="color-popover" @click=${(e: Event) => e.stopPropagation()}>
+        <button type="button" class="color-swatch-btn" popovertarget=${id} aria-label=${label}
+          style=${styleMap({backgroundColor: color})} ?disabled=${!canEdit}></button>
+        <div class="color-popover" id=${id} popover
+          @beforetoggle=${(event: ToggleEvent) => {
+            if (event.newState === "open") this._openColorPicker = rowIdx;
+            else if (this._openColorPicker === rowIdx) this._openColorPicker = null;
+          }}>
+          ${this._openColorPicker === rowIdx ? html`
             ${PREDEFINED_COLORS.map(c => html`
-              <button
-                class="color-popover-swatch ${color === c ? 'active' : ''}"
-                style="background: ${c};"
-                title="${c}"
-                @click=${() => {
-                  const newSets = JSON.parse(JSON.stringify(sets));
-                  newSets[rowIdx].color = c;
-                  this._openColorPicker = null;
-                  this.requestUpdate();
-                  this.applyDatasetChanges(newSets);
-                }}
-              ></button>
+              <button type="button" class="color-popover-swatch" aria-pressed=${String(color === c)}
+                style=${styleMap({backgroundColor: c})} title=${c} aria-label=${c}
+                popovertarget=${id} popovertargetaction="hide" @click=${() => choose(c)}></button>
             `)}
-            <div class="color-popover-custom" title=${this.msg("Pick custom color")}>
-              +
-              <input
-                type="color"
-                .value=${color}
-                @input=${(e: Event) => {
-                  const val = (e.target as HTMLInputElement).value;
-                  const newSets = JSON.parse(JSON.stringify(sets));
-                  newSets[rowIdx].color = val;
-                  this.applyDatasetChanges(newSets);
-                }}
-                @change=${() => { this._openColorPicker = null; this.requestUpdate(); }}
-              />
-            </div>
-          </div>
-        ` : ""}
+            <div class="color-popover-custom" title=${this.msg("Pick custom color")}>+${custom}</div>
+          ` : nothing}
+        </div>
       </div>
     `;
   }
@@ -201,26 +167,20 @@ deleteDataset(i: number) {
     this.applyDatasetChanges(updatedSets);
   }
 
-private _processFile(file: File) {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const fileBuffer = e.target?.result as ArrayBuffer;
-        const { labels, sets, parsedTitle } = await parseSpreadsheet(fileBuffer, {
-          category: (index) => this.msg(str`Category ${index}`),
-          series: (index) => this.msg(str`Series ${index}`),
-        });
-        this.applyDatasetChanges(
-          sets,
-          labels,
-          parsedTitle ?? this.sharedState.chart.title
-        );
-      } catch (error) {
-        console.error("Failed to parse file:", error);
-        alert(this.msg("Could not parse the file. Please ensure it is a valid Excel or CSV file."));
+  private async _processFile(file: File) {
+    const request = ++this.fileRequest;
+    const initial = this.sharedState.chart.datasets;
+    this._fileError = "";
+    try {
+      const csv = file.type === "text/csv" || /\.csv$/i.test(file.name);
+      const data = await readChartFile(this, file, csv, this.msg);
+      if (request === this.fileRequest && this.isConnected && this.sharedState.chart.datasets === initial &&
+          (this.editing || this.sharedState.teacherOptions.changeData)) {
+        this.applyDatasetChanges(data.sets, data.labels, data.title || this.sharedState.chart.title);
       }
-    };
-    reader.readAsArrayBuffer(file);
+    } catch (error) {
+      if (request === this.fileRequest && this.isConnected) this._fileError = (error as Error).message;
+    }
   }
 
 private _handleDragOver(e: DragEvent) {
@@ -257,7 +217,8 @@ render() {
             >
               <h3>${this.msg("Brought your own dataset?")}</h3>
               <p>${this.msg("Upload or drag and drop an Excel (.xlsx) or CSV file here.")}</p>
-              <input type="file" id="data-uploader"
+              <div role="alert">${this._fileError}</div>
+              <input type="file" id="data-uploader" aria-label=${this.msg("Choose File")}
                 accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
                 class="hidden-file-input"
                 @change=${this.handleFileUpload} />
@@ -281,14 +242,15 @@ render() {
     return html`
       <div class="table-wrapper">
         <div class="table-scroll-container">
-          <table class="data-table">
+          <table class="data-table" aria-label=${this.sharedState.chart.title || this.msg("Data")}>
             <thead>
               <tr>
-                <th class="corner-cell row-label-cell">
+                <th class="corner-cell row-label-cell" scope="col">
                   <input
                     class="cell-input title-input"
                     type="text"
                     .value=${this.sharedState.chart.title}
+                    aria-label=${this.msg("Chart Title")}
                     placeholder=${this.msg("Chart Title")}
                     ?disabled=${!canEdit}
                     @focus=${(e: FocusEvent) => {
@@ -303,17 +265,20 @@ render() {
                 </th>
 
                 ${labels.map((label, i) => html`
-                  <th>
+                  <th scope="col" aria-label=${label || this.msg(str`Category ${i + 1}`)}>
                     <div class="header-content">
                       <input
                         class="cell-input"
                         type="text"
                         .value=${label}
+                        aria-label=${this.msg(str`Category ${i + 1}`)}
                         placeholder=${this.msg(str`Category ${i + 1}`)}
-                        ?disabled=${!canEdit}                      @focus=${(e: FocusEvent) => {
+                        ?disabled=${!canEdit}
+                        @focus=${(e: FocusEvent) => {
                         const input = e.target as HTMLInputElement;
                         setTimeout(() => input.select(), 0);
-                      }}                        @input=${(e: Event) => {
+                      }}
+                        @input=${(e: Event) => {
                           const newLabels = [...labels];
                           newLabels[i] = (e.target as HTMLInputElement).value;
                           this.sharedState = { ...this.sharedState, chart: { ...this.sharedState.chart, datasets: { ...this.sharedState.chart.datasets, labels: newLabels } } };
@@ -321,15 +286,15 @@ render() {
                         }}
                       />
                       ${canAddRemove ? html`
-                        <sl-icon-button src=${IconTrash} class="delete-btn" @click=${() => this.deleteColumn(i)}></sl-icon-button>
+                        <sl-icon-button src=${IconTrash} class="delete-btn" label="${this.msg("Delete")} · ${label || this.msg(str`Category ${i + 1}`)}" @click=${() => this.deleteColumn(i)}></sl-icon-button>
                       ` : ""}
                     </div>
                   </th>
                 `)}
 
                 ${canAddRemove ? html`
-                  <th class="add-cell">
-                    <sl-icon-button src=${IconPlus} class="add-btn" @click=${() => this.addColumn()}></sl-icon-button>
+                  <th class="add-cell" scope="col">
+                    <sl-icon-button src=${IconPlus} class="add-btn" label="+ ${this.msg(str`Category ${labels.length + 1}`)}" @click=${() => this.addColumn()}></sl-icon-button>
                   </th>
                 ` : ""}
               </tr>
@@ -338,13 +303,14 @@ render() {
             <tbody>
               ${sets.map((dataset, i) => html`
                 <tr>
-                  <th class="row-label-cell ${this._openColorPicker === i ? 'active-popover-cell' : ''}">
+                  <th class="row-label-cell" scope="row" aria-label=${dataset.name || this.msg(str`Series ${i + 1}`)}>
                     <div class="row-header-content">
                       ${this._renderColorSwatch(dataset.color, i, canEdit)}
                       <input
                         class="cell-input"
                         type="text"
                         .value=${dataset.name}
+                        aria-label=${this.msg(str`Series ${i + 1}`)}
                         placeholder=${this.msg(str`Series ${i + 1}`)}
                         ?disabled=${!canEdit}
                         @focus=${(e: FocusEvent) => {
@@ -358,7 +324,7 @@ render() {
                         }}
                       />
                       ${canAddRemove ? html`
-                        <sl-icon-button src=${IconTrash} class="delete-btn" @click=${() => this.deleteDataset(i)}></sl-icon-button>
+                        <sl-icon-button src=${IconTrash} class="delete-btn" label="${this.msg("Delete")} · ${dataset.name || this.msg(str`Series ${i + 1}`)}" @click=${() => this.deleteDataset(i)}></sl-icon-button>
                       ` : ""}
                     </div>
                   </th>
@@ -369,6 +335,7 @@ render() {
                         class="cell-input numeric"
                         type="text"
                         .value=${value === null ? "" : String(value)}
+                        aria-label="${dataset.name || this.msg(str`Series ${i + 1}`)} · ${labels[j] || this.msg(str`Category ${j + 1}`)}"
                         placeholder="0"
                         ?disabled=${!canEdit}
                         @mousedown=${(e: MouseEvent) => { (e.target as HTMLInputElement).focus(); }}
@@ -376,7 +343,7 @@ render() {
                           const input = e.target as HTMLInputElement;
                           setTimeout(() => input.select(), 0);
                         }}
-                        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
+                        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented) (e.target as HTMLElement).blur(); }}
                         @input=${(e: Event) => {
                           const rawVal = (e.target as HTMLInputElement).value.trim();
                           const newSets = JSON.parse(JSON.stringify(sets));
@@ -393,8 +360,8 @@ render() {
 
               ${canAddRemove ? html`
                 <tr>
-                  <th class="row-label-cell add-row-cell">
-                    <sl-icon-button src=${IconPlus} class="add-btn" @click=${() => this.addDataset()}></sl-icon-button>
+                  <th class="row-label-cell add-row-cell" scope="row">
+                    <sl-icon-button src=${IconPlus} class="add-btn" label="+ ${this.msg(str`Series ${sets.length + 1}`)}" @click=${() => this.addDataset()}></sl-icon-button>
                   </th>
                   ${labels.map(() => html`
                     <td class="empty-row-cell"></td>

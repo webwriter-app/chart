@@ -45,8 +45,8 @@ export const scatterChartStyles = [htmlLegendStyles, css`
       flex-shrink: 0;
       gap: 12px;
     }
-    .annotation-regression { color: #e91e63; }
-    .annotation-correlation { color: #3f51b5; margin-left: auto; }
+    .annotation-regression { color: #be1451; color: light-dark(#be1451, #ff91bb); }
+    .annotation-correlation { color: #3f51b5; color: light-dark(#3f51b5, #a6b5ff); margin-left: auto; }
     canvas {
       display: block;
       width: 100% !important;
@@ -97,7 +97,8 @@ export const scatterChartStyles = [htmlLegendStyles, css`
     }
     .line-edit-bar {
       position: absolute;
-      background: white;
+      background: var(--sl-color-neutral-0, Canvas);
+      color: var(--sl-color-neutral-900, CanvasText);
       border: 1px solid #ddd;
       border-radius: 6px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.14);
@@ -117,7 +118,7 @@ export const scatterChartStyles = [htmlLegendStyles, css`
       width: 100px;
     }
     .line-edit-bar .line-formula {
-      color: #555;
+      color: var(--sl-color-neutral-700, CanvasText);
       font-size: 11px;
     }
     sl-button::part(base) {
@@ -128,7 +129,8 @@ export const scatterChartStyles = [htmlLegendStyles, css`
     }
     .coord-popup {
       position: absolute;
-      background: white;
+      background: var(--sl-color-neutral-0, Canvas);
+      color: var(--sl-color-neutral-900, CanvasText);
       border: 1px solid #ddd;
       border-radius: 6px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.18);
@@ -141,7 +143,7 @@ export const scatterChartStyles = [htmlLegendStyles, css`
       font-weight: 600;
       margin-bottom: 8px;
       font-size: 12px;
-      color: #555;
+      color: var(--sl-color-neutral-700, CanvasText);
     }
     .coord-popup-row {
       display: flex;
@@ -152,7 +154,7 @@ export const scatterChartStyles = [htmlLegendStyles, css`
     .coord-popup-row label {
       width: 18px;
       font-weight: 600;
-      color: #333;
+      color: var(--sl-color-neutral-800, CanvasText);
     }
     .coord-popup-row input {
       flex: 1;
@@ -176,13 +178,14 @@ export const scatterChartStyles = [htmlLegendStyles, css`
       font-size: 12px;
     }
     .coord-popup-actions button.apply {
-      background: #2196f3;
+      background: #0766ac;
       color: white;
-      border-color: #2196f3;
+      border-color: #0766ac;
     }
     .connect-tooltip {
       position: absolute;
-      background: white;
+      background: var(--sl-color-neutral-0, Canvas);
+      color: var(--sl-color-neutral-900, CanvasText);
       border: 1px solid #ddd;
       border-radius: 6px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.15);
